@@ -8,7 +8,8 @@ public partial class MainWindow
     private void SetUpShield(InputSender sender) =>
         _shield = new ShieldPresser(_macros.Shield,
             () => GameWindow.IsFocused() && Listening && !_input.TypingInChat,
-            () => _input.Blocking,
+            // Your finger only: GameInput.Blocking hears the shield's own F too, which then never got let go.
+            () => _running.Holding(RunKey.F),
             (scan, down) => sender.Key(scan, false, down));
 
     /// <summary>Asked before the tracker hears of a right click: is it a snap that gets a shield?</summary>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+### Fixed
+- After a mana shield F stayed held, and the overlay stopped showing new timers.
+
 ## 1.0.4
 
 ### Added
