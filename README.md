@@ -230,17 +230,7 @@ playing. Nothing is saved: it starts over with the app.
 | `UI/` | The settings window |
 | `Updates/` | How the downloaded exe updates itself |
 | `Launcher/` | The update check and start window behind `RogueHelper.cmd` (`tests\launcher.ps1` tests it) |
-| `tests/` | Tests, as their own project |
 
-**Tests:** `powershell -ExecutionPolicy Bypass -File test.ps1` runs the quick ones; add `all` for the screenshot
-tests too. Screenshots go in `tests/data/`, which is not in git, and tests missing theirs are skipped.
-After building, `Tests.exe bench <project folder>` times the repeated screen reading (it needs `tests/data/1.png`),
-and `Tests.exe macrotime <project folder>` times an inventory macro against a pretend game (`tests/data/5.webp`).
-
-## Releasing a new version
-
-Push a tag such as `v1.0.1`. The workflow in `.github` builds the exe with `release.ps1` and publishes it as a
-release; downloaded copies update to it the next time they start.
 
 ## How the parts connect
 
