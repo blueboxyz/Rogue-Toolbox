@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Windows API declarations only.</summary>
 internal static class Native
@@ -12,6 +12,10 @@ internal static class Native
     public struct Rect { public int Left, Top, Right, Bottom; }
 
     public delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+
+    // The dark title bar of the app's own window
+    public const int DarkTitleBar = 20;
+    [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
     // Input hooks
     [DllImport("user32.dll", SetLastError = true)]

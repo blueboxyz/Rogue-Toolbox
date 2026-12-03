@@ -1,19 +1,21 @@
 using System.Windows;
 using System.Windows.Controls;
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Picking Roblox instances and setting up health sharing.</summary>
-public partial class SharingWindow : Window
+public partial class SharingPage : UserControl
 {
-    private readonly ShareSettings _settings;
-    private readonly Action _changed;
+    private ShareSettings _settings = null!;
+    private Action _changed = null!;
     private string _shown = "";
 
-    public SharingWindow(ShareSettings settings, Action changed)
+    public SharingPage() => InitializeComponent();
+
+    /// <param name="changed">Called after Apply has written the settings.</param>
+    public void Setup(ShareSettings settings, Action changed)
     {
-        InitializeComponent();
         (_settings, _changed) = (settings, changed);
         ServerBox.Text = settings.Server;
         PasswordInput.Password = settings.Password;

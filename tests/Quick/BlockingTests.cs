@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Windows;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>Holding F: only the perfect block is reported.</summary>
@@ -8,7 +8,7 @@ static class BlockingTests
 {
     public static void Run()
     {
-var type = Assembly.Load("RogueHelper").GetType("RogueHelper.GameInput", true)!;
+var type = Assembly.Load("RogueToolbox").GetType("RogueToolbox.GameInput", true)!;
 var flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var input = Activator.CreateInstance(type, flags, null,
     [(Func<bool>)(() => true), (Func<Int32Rect[]>)(() => []), (Func<int, int, bool, bool>)((_, _, _) => false)], null)!;

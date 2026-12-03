@@ -7,7 +7,7 @@ param(
     [int] $LimitSeconds = 300
 )
 $ErrorActionPreference = 'Stop'
-$out = Join-Path $env:TEMP 'RogueHelper-tests'
+$out = Join-Path $env:TEMP 'RogueToolbox-tests'
 
 # Kills the program and everything it started if it takes too long.
 function Invoke-Limited([string] $File, [string] $Arguments, [int] $Seconds) {

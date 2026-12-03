@@ -1,4 +1,4 @@
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>Tapping G between attacks. Nothing is really pressed.</summary>

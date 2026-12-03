@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Health sharing, kept with the other settings on this PC.</summary>
 public class ShareSettings

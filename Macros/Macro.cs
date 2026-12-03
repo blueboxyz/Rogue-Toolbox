@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>One thing a macro does.</summary>
 public enum MacroAction

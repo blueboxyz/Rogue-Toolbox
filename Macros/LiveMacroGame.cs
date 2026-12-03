@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The game as it is on screen now, as far as macros care.</summary>
 internal sealed class LiveMacroGame(Func<bool> canRun, InventoryWatcher inventory, GameCapture capture, MoveDatabase database) : IMacroGame

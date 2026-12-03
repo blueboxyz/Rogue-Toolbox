@@ -6,7 +6,7 @@ using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Finds the game's "Menu" button, top right, by reading the word on it.</summary>
 public static class MenuButtonFinder

@@ -9,8 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RogueHelper.csproj" />
-    <ProjectReference Include="..\Server\RogueHelper.Server.csproj" />
+    <ProjectReference Include="..\RogueToolbox.csproj" />
+    <ProjectReference Include="..\Server\RogueToolbox.Server.csproj" />
   </ItemGroup>
 
 </Project>

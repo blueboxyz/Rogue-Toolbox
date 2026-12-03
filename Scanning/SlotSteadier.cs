@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// The tab of a selected, bobbing slot is now and then read as another number. A slot that stays where it

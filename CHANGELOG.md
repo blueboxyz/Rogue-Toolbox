@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+### Renamed
+- RogueHelper is now Rogue Toolbox. Your settings and macros are copied to `%APPDATA%\RogueToolbox` at the first
+  start; the old folder is left as it was.
+- The download is `RogueToolbox.exe`. Releases also carry it as `RogueHelper.exe`, so older copies still update.
+- Running from the source: start `RogueToolbox.cmd` and point any shortcut to it. The old `RogueHelper.cmd` pulls
+  this version, then fails to build it.
+
+### Added
+- Dark mode, switched under the page list.
+- A "Changes" page listing what each version changed.
+- An optional key that switches the auto clicker on and off.
+- "Auto menu" on Combat helpers. A macro that only clicked Menu is moved there, and "New menu macro" is gone.
+- A "Class and race" page with a switch for each, saved per profile: dodge counters for Fischeran and Dzin, mana
+  dashes for Dragon Sage and Faceless, Bloodline, and more. Whisperer's double jump is switched on there now.
+- Galvanize and Flood now cool down for 6000 s, with the time they last.
+
+### Changed
+- One window with a page list instead of separate windows for macros and sharing. Running, G tapping and the mana
+  shield are on "Combat helpers", and the bottom bar shows what is switched on.
+- The window fits small and scaled screens, and every page scrolls.
+- The usual pause between macro steps is 20 ms instead of 40. Another time you set yourself is kept.
+
+## 1.0.6
+
+### Changed
+- The mana shield now comes 50 ms after the snap and holds F for 215 ms. Times you set yourself are kept.
+
 ## 1.0.5
 
 ### Fixed

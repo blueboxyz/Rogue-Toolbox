@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>Finding the Menu button in frames of a 1920x1072 recording, cut down and resized.</summary>

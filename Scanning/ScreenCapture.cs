@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 internal static class ScreenCapture
 {

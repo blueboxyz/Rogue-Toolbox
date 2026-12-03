@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>A move in a user's profile. Blank values mean "use the database".</summary>
 public class Move
@@ -22,6 +22,9 @@ public class Profile
 
     /// <summary>Move id per hotbar slot, in the order 1 2 3 4 5 6 7 8 9 0 - =</summary>
     public string?[] Slots { get; set; } = new string?[SlotCount];
+
+    /// <summary>Race and class switches you have set, by <see cref="Trait"/> id.</summary>
+    public Dictionary<string, bool> Switches { get; set; } = [];
 
     public Move? MoveInSlot(int slot) => Moves.Find(m => m.Id == Slots[slot]);
 

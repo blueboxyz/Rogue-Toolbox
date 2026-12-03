@@ -1,4 +1,4 @@
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The running rules against made-up key presses: nothing is really pressed.</summary>

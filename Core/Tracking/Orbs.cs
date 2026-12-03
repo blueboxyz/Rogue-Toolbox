@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Snap Tenebris: the first right click casts it, the orbs appear shortly after, and each further right

@@ -1,13 +1,13 @@
+using System.IO;
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Connecting macros to the rest: which key starts which, and when they may run.</summary>
 public partial class MainWindow
 {
     private MacroStore _macros = null!;
     private MacroRunner _runner = null!;
-    private MacroWindow? _macroWindow;
     private AutoClicker _clicker = null!;
     private RunControls _running = null!;
     private ChargeTapper _charging = null!;
@@ -19,6 +19,10 @@ public partial class MainWindow
         if (warning is not null) Status.Text = warning;
         var game = new LiveMacroGame(
             () => GameWindow.IsFocused() && Listening && _scanner.HotbarVisible, _inventory, _gameCapture, _database);
+        Macros.Setup(_macros, ItemNames, SaveMacros);
+        Helpers.Setup(_macros, SaveMacros);
+        Clicker.Setup(_macros, SaveMacros);
+        ShowSwitches();
         var sender = new InputSender();
         SetUpShield(sender);
         _runner = new MacroRunner(game, sender);
@@ -43,8 +47,8 @@ public partial class MainWindow
         _input.InterceptLeft = _running.InterceptLeft;
         _watchTimer.Tick += (_, _) => _running.Check();
         // Only while the macro would really run: in menus and chat the key does what it always did.
-        _input.ShouldBlock = key => _macros.Enabled && _macroWindow is not { Capturing: true } && !_input.TypingInChat
-                                    && game.CanRun && _macros.Macros.Any(m => m.Enabled && m.BlockKey && m.Key == key);
+        _input.ShouldBlock = key => !Macros.Capturing && !Clicker.Capturing && !Helpers.Capturing && !_input.TypingInChat
+                                    && game.CanRun && Blocks(key);
         _input.OwnLeftButton += down =>
         {
             // Only an attack starts it; letting go is always passed on.
@@ -89,16 +93,41 @@ public partial class MainWindow
                && !ScreenSlots().Any(r => at.X >= r.X && at.X < r.X + r.Width && at.Y >= r.Y && at.Y < r.Y + r.Height);
     }
 
-    /// <summary>The on-screen reminder that the auto clicker is on, in the game's bottom right corner.</summary>
-    private static SlotBox ClickerTag(Int32Rect area) =>
-        new(new Int32Rect(area.X + area.Width - 128, area.Y + area.Height - 26, 120, 18), "Auto click",
+    private static readonly TimeSpan ToggleShown = TimeSpan.FromSeconds(1.5);
+    private TimeSpan _toggleShownUntil;
+
+    private void ToggleClicker()
+    {
+        _macros.Clicker.Enabled = !_macros.Clicker.Enabled;
+        if (!_macros.Clicker.Enabled) _clicker.Release();
+        _toggleShownUntil = _clock.Elapsed + ToggleShown;   // you can't see the app from the game
+        Clicker.ShowEnabled();
+        SaveMacros();
+    }
+
+    private bool ShowClickerTag => _clicker.Clicking || _clock.Elapsed < _toggleShownUntil;
+
+    /// <summary>The auto clicker's words in the game's bottom right corner: clicking, or just switched.</summary>
+    private SlotBox ClickerTag(Int32Rect area) =>
+        new(new Int32Rect(area.X + area.Width - 128, area.Y + area.Height - 26, 120, 18),
+            _clock.Elapsed >= _toggleShownUntil ? "Auto click" : _macros.Clicker.Enabled ? "Clicker on" : "Clicker off",
             BoxStyle.Tag, System.Windows.Media.Color.FromRgb(160, 40, 35));
 
     private void OnMacroKey(MacroKey key)
     {
-        if (_macroWindow is { Capturing: true })
+        if (Macros.Capturing)
         {
-            _macroWindow.Offer(key);
+            Macros.Offer(key);
+            return;
+        }
+        if (Helpers.Capturing)
+        {
+            Helpers.Offer(key);
+            return;
+        }
+        if (Clicker.Capturing)
+        {
+            Clicker.Offer(key);
             return;
         }
         // Escape stops whatever is pressing things.
@@ -110,9 +139,26 @@ public partial class MainWindow
             _charging.Stop();
         }
         if (key == _macros.InventoryKey && !_input.TypingInChat) _inventory.Glance(_clock.Elapsed);
-        if (!_macros.Enabled || _input.TypingInChat || !GameWindow.IsFocused()) return;
+        // Like the clicker itself, in any Roblox game, and with the macros off.
+        if (_macros.Clicker.Toggles(key) && !_input.TypingInChat && GameWindow.IsFocused())
+        {
+            ToggleClicker();
+            return;
+        }
+        if (_input.TypingInChat || !GameWindow.IsFocused()) return;
+        if (_macros.Menu.Enabled && _macros.Menu.Opens(key))
+        {
+            _ = RunMacroAsync(_macros.Menu.AsMacro());
+            return;
+        }
+        if (!_macros.Enabled) return;
         if (_macros.Macros.FirstOrDefault(m => m.Enabled && m.Key == key) is { } macro) _ = RunMacroAsync(macro);
     }
+
+    /// <summary>A key to keep from the game: Auto menu's, or a macro's.</summary>
+    private bool Blocks(MacroKey key) =>
+        (_macros.Menu is { Enabled: true, BlockKey: true } menu && menu.Opens(key))
+        || (_macros.Enabled && _macros.Macros.Any(m => m.Enabled && m.BlockKey && m.Key == key));
 
     private async Task RunMacroAsync(Macro macro)
     {
@@ -142,17 +188,32 @@ public partial class MainWindow
         }
     }
 
-    private void OpenMacros(object sender, RoutedEventArgs e)
+    private IReadOnlyList<string> ItemNames() => _inventory.Backpack.Concat(Current.Moves.Select(m => m.Name))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
+
+    private void SaveMacros()
     {
-        if (_macroWindow is not null)
+        ShowSwitches();
+        try
         {
-            _macroWindow.Activate();
-            return;
+            _macros.Save();
         }
-        var items = _inventory.Backpack.Concat(Current.Moves.Select(m => m.Name))
-            .Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
-        _macroWindow = new MacroWindow(_macros, items) { Owner = this };
-        _macroWindow.Closed += (_, _) => _macroWindow = null;
-        _macroWindow.Show();
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status.Text = "Could not save the macros: " + ex.Message;
+        }
+    }
+
+    /// <summary>The status bar says which of the things that press keys or click are switched on.</summary>
+    private void ShowSwitches()
+    {
+        var run = _macros.Running;
+        static string OnOff(bool on) => on ? "on" : "off";
+        MacrosState.Text = "Macros: " + OnOff(_macros.Enabled);
+        MenuState.Text = "Auto menu: " + OnOff(_macros.Menu.Enabled && _macros.Menu.Key.IsSet);
+        RunState.Text = "Running: " + OnOff(run.Directions || run.BlockRun || run.CastRun || run.MoveStack);
+        ChargeState.Text = "G tapping: " + OnOff(run.ChargeSpam);
+        ShieldState.Text = "Mana shield: " + OnOff(_macros.Shield.Enabled);
+        ClickerState.Text = "Auto clicker: " + OnOff(_macros.Clicker.Enabled);
     }
 }

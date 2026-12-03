@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Your macros and their settings, in their own file.</summary>
 public class MacroStore
@@ -12,7 +12,10 @@ public class MacroStore
 
     public MacroKey InventoryKey { get; set; } = new(MacroKeys.Backquote, false);
     public MacroKey ShiftLockKey { get; set; } = new(MacroKeys.LeftShift, false);
-    public int StepDelayMs { get; set; } = 40;
+    public int StepDelayMs { get; set; } = 20;
+
+    /// <summary>Which defaults the file has been brought up to, so that each change is made only once.</summary>
+    public int Defaults { get; set; }
     public List<Macro> Macros { get; set; } = [];
 
     /// <summary>Has its own switch: it works with the macros off.</summary>
@@ -23,8 +26,18 @@ public class MacroStore
 
     public ShieldSettings Shield { get; set; } = new();
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RogueHelper", "macros.json");
+    /// <summary>A key that clicks the game's Menu button. It works with the macros off.</summary>
+    public MenuSettings Menu { get; set; } = new();
+
+    /// <summary>Why a key is taken by another of these, or null. <paramref name="except"/> is what is being set.</summary>
+    public string? UsedBy(MacroKey key, object except)
+    {
+        if (Macros.FirstOrDefault(m => m.Key == key && m != except) is { } macro) return $"\"{macro.Name}\" uses that key.";
+        if (except != Clicker && Clicker.Toggles(key)) return "The auto clicker's on/off key uses that.";
+        return except != Menu && Menu.Opens(key) ? "Auto menu uses that key." : null;
+    }
+
+    private static readonly string FilePath = AppFolder.File("macros.json");
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -55,6 +68,9 @@ public class MacroStore
         store.Clicker ??= new ClickerSettings();
         store.Running ??= new RunSettings();
         store.Shield ??= new ShieldSettings();
+        store.Menu ??= new MenuSettings();
+        store.Shield.Upgrade();
+        store.Upgrade();
         store.Shield.DelayMs = Math.Clamp(store.Shield.DelayMs, 0, 2000);
         store.Shield.HoldMs = Math.Clamp(store.Shield.HoldMs, 50, 3000);
         store.Running.ChargeEveryMs = Math.Clamp(store.Running.ChargeEveryMs, 40, 1000);
@@ -68,6 +84,23 @@ public class MacroStore
             foreach (var step in macro.Steps) step.Value ??= "";
         }
         return store;
+    }
+
+    /// <summary>The old 40 ms pause between steps moves on to 20. A 40 you set afterwards stays.</summary>
+    public void Upgrade()
+    {
+        if (Defaults < 1 && StepDelayMs == 40) StepDelayMs = 20;
+        if (Defaults < 2) AdoptMenuMacro();
+        Defaults = 2;
+    }
+
+    // A macro that only clicked Menu is now the Auto menu setting: it keeps its key and whether it was on.
+    private void AdoptMenuMacro()
+    {
+        if (Menu.Key.IsSet || Macros.FirstOrDefault(m => m.Key.IsSet && m.Steps is [{ Action: MacroAction.ClickMenu }]) is not { } old)
+            return;
+        Menu = new MenuSettings { Enabled = Enabled && old.Enabled, Key = old.Key, BlockKey = old.BlockKey };
+        Macros.Remove(old);
     }
 
     private const int BackupsKept = 20;

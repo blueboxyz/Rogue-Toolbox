@@ -1,16 +1,14 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
-/// <summary>The settings window. It connects the other parts; the rules live elsewhere.</summary>
+/// <summary>The app's window. It connects the other parts; the rules live elsewhere.</summary>
 public partial class MainWindow : Window
 {
     private readonly Config _config;
@@ -18,7 +16,6 @@ public partial class MainWindow : Window
     private readonly CooldownTracker _tracker;
     private readonly HotbarScanService _scanner;
     private readonly GameInput _input;
-    private readonly SlotList _slotList;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly OverlayWindow _overlay = new();
     private readonly OverlayWindow _manaOverlay = new();   // the mana bar is far from the hotbar: its own window
@@ -35,8 +32,7 @@ public partial class MainWindow : Window
     private RobloxSession _session;   // of the Roblox being played
     private readonly DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly FrameLimiter _scans = new(60);    // how often the hotbar is looked at
-    private ObservableCollection<Move> _moves = [];
-    private bool _loading, _scanning, _scanAsked;
+    private bool _scanning, _scanAsked;
     // Frame by frame only while Roblox is in front: asking for every frame keeps WPF busy even with nothing to do.
     private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private bool _everyFrame;
@@ -47,6 +43,7 @@ public partial class MainWindow : Window
     {
         _session = _newestSession;
         InitializeComponent();
+        FitScreen();
         var database = _database = MoveDatabase.Load(out var databaseWarning);
         _config = Config.Load(out var configWarning);
         _tracker = new CooldownTracker(database);
@@ -54,29 +51,14 @@ public partial class MainWindow : Window
         _mana = new ManaBarWatcher(_gameCapture);
         _inventory = new InventoryWatcher(_gameCapture, database);
         _input = new GameInput(() => Listening, ScreenSlots, InventoryClick);
-        _slotList = new SlotList(SlotPanel);
-
-        AddDatabaseColumn(database);
-        LayoutInputs.Build(LayoutPanel, _config.Bar);
-        RobloxOnly.IsChecked = _config.OnlyInRoblox;
-        ShowChosenPlace();
-        DodgeTimersBox.IsChecked = _config.DodgeTimers;
-        M2TimersBox.IsChecked = _config.M2Timers;
-        PerfectBlockBox.IsChecked = _config.PerfectBlockTimer;
-        SecondsBox.IsChecked = _config.ShowSeconds;
-        CooldownTimersBox.IsChecked = _config.CooldownTimers;
-        SnapTimersBox.IsChecked = _config.SnapTimers;
-        OneSnapBox.IsChecked = _config.OneSnapTimer;
-        AssumeSnapBox.IsChecked = _config.AssumeSnapCooldown;
-        // Setting the text raises the changed event, which must not run before the box above is set.
-        AssumedSnapSecondsBox.Text = _config.AssumedSnapSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        ApplyTimerOptions();
-        RefreshProfiles();
+        Theme.Apply(this, _config.DarkTheme);
+        SetUpPages(database);
         WireEvents();
         Status.Text = databaseWarning ?? configWarning ?? "Ready. Your hotbar is read automatically in game.";
         SetUpMacros();
         SetUpPerformance();
         SetUpSharing();
+        SetUpClassRace();
     }
 
     private void WireEvents()
@@ -98,10 +80,6 @@ public partial class MainWindow : Window
             _tracker.RightClick(Current, _clock.Elapsed);
             if (shield) _ = _shield?.RaiseAsync();
         };
-        _input.Dash += () =>
-        {
-            if (HotbarShowing) _tracker.Dash(_clock.Elapsed, _input.MovingBackwards);
-        };
         _input.PerfectBlock += () =>
         {
             if (HotbarShowing) _tracker.PerfectBlock(_clock.Elapsed);
@@ -114,11 +92,6 @@ public partial class MainWindow : Window
         _input.ResetRequested += _tracker.Reset;
         _input.Confirmed += () => _tracker.Confirm(_clock.Elapsed);
         _input.ScanRequested += () => _ = ScanAsync(requested: true);
-        _slotList.Picked += (slot, moveId) =>
-        {
-            Current.Slots[slot] = moveId;
-            SaveConfig();
-        };
         _sessionTimer.Tick += (_, _) => RefreshSession();
         _watchTimer.Tick += (_, _) =>
         {
@@ -138,7 +111,10 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        MoveGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        Hotbar.CommitEdit();
+        Macros.Leave();
+        Clicker.Leave();
+        Helpers.Leave();
         SaveConfig();
         _watchTimer.Stop();
         UpdateEveryFrame(false);
@@ -183,7 +159,7 @@ public partial class MainWindow : Window
         {
             if (await _inventory.RefreshAsync(Current, UiScale, _clock.Elapsed))
             {
-                ShowProfile();
+                Hotbar.ShowProfile();
                 SaveConfig();
             }
             if (!_inventory.IsOpen) return;
@@ -203,11 +179,12 @@ public partial class MainWindow : Window
         ChooseSession();
         _session.Chosen = _config.ChosenPlace;
         _database.Khei = _session.Place == RogueLineage.Khei;
-        GameText.Text = "Detected: " + _session.Description +
+        PlaceText.Text = "Detected: " + _session.Description;
+        AppSettings.ShowGame("Detected: " + _session.Description +
             (_scanner.TimesLost > 0 ? $"  |  hotbar lost sight of {_scanner.TimesLost} times" : "") +
             (_mana.Bar is null ? "  |  mana bar not found yet" : "  |  mana bar found") +
             (_inventory.Backpack.Count > 0 ? $"  |  {_inventory.Backpack.Count} items seen in the backpack" : "") +
-            (_gameCapture.CopiesScreen ? "  |  window capture failed: overlay hidden from recordings" : "");
+            (_gameCapture.CopiesScreen ? "  |  window capture failed: overlay hidden from recordings" : ""));
     }
 
     /// <summary>Screen rectangle per slot. A slot that is not on the hotbar has an empty one.</summary>
@@ -246,6 +223,7 @@ public partial class MainWindow : Window
         if (GameWindow.IsFocused() && Listening)
         {
             _mana.Refresh(_clock.Elapsed);
+            LookForClassRace();
             _ = WatchInventoryAsync();
         }
         else _inventory.Close();
@@ -279,7 +257,7 @@ public partial class MainWindow : Window
             _manaOverlay.Conceal();
             _inventoryOverlay.Conceal();
             // The auto clicker works in any Roblox game, so its reminder must too.
-            if (GameWindow.IsFocused() && _clicker.Clicking) _overlay.Display([ClickerTag(GameWindow.Area())]);
+            if (GameWindow.IsFocused() && ShowClickerTag) _overlay.Display([ClickerTag(GameWindow.Area())]);
             else _overlay.Conceal();
             return;
         }
@@ -291,15 +269,15 @@ public partial class MainWindow : Window
         }
         UpdateManaOverlay();
         // The line-up outlines are the exception to needing a hotbar: they are for when it can't be found.
-        var boxes = _scanner.HotbarVisible || AlignBox.IsChecked == true
-            ? OverlayBoxes.Build(ScreenSlots(), SlotList.KeyNames, Current, _tracker, _clock.Elapsed, AlignBox.IsChecked == true, _config.ShowSeconds, TimersShown)
+        var boxes = _scanner.HotbarVisible || AppSettings.AlignOutlines
+            ? OverlayBoxes.Build(ScreenSlots(), SlotList.KeyNames, Current, _tracker, _clock.Elapsed, AppSettings.AlignOutlines, _config.ShowSeconds, TimersShown)
             : [];
 
         // One fixed strip along the bottom of the game holds the hotbar's boxes and the tags above it.
         var area = GameWindow.Area();
         var scale = UiScale;
         var height = Math.Min(area.Height, (int)(400 * Math.Max(1, scale)));
-        if (_clicker.Clicking) boxes.Add(ClickerTag(area));
+        if (ShowClickerTag) boxes.Add(ClickerTag(area));
         _overlay.Display(boxes, new Int32Rect(area.X, area.Y + area.Height - height, area.Width, height));
         UpdateInventoryOverlay(area, scale);
     }
@@ -345,7 +323,7 @@ public partial class MainWindow : Window
             if (requested)
             {
                 _scanner.Forget();
-                MoveGrid.CommitEdit(DataGridEditingUnit.Row, true);
+                Hotbar.CommitEdit();
             }
 
             var profile = Current;
@@ -364,12 +342,12 @@ public partial class MainWindow : Window
 
             if (result.Changed || profile.Moves.Count != moveCount)
             {
-                if (profile == Current) ShowProfile();
+                if (profile == Current) Hotbar.ShowProfile();
                 SaveConfig();
             }
             if (requested)
             {
-                _slotList.ShowReadings(result.Texts);
+                Hotbar.ShowReadings(result.Texts);
                 Status.Text = result.Visible > 0
                     ? $"Found {result.Visible} slots and recognised {result.Matched}."
                     : "No hotbar found, so nothing was changed.";
@@ -393,123 +371,10 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------------- profiles and moves ----------------
+    // ---------------- settings ----------------
 
-    private void AddDatabaseColumn(MoveDatabase database) => MoveGrid.Columns.Insert(1, new DataGridTextColumn
-    {
-        Header = "Database (s)",
-        Width = 150,
-        IsReadOnly = true,
-        Binding = new Binding(nameof(Move.Name)) { Converter = new DatabaseConverter(database), Mode = BindingMode.OneWay },
-    });
-
-    private void RefreshProfiles()
-    {
-        _loading = true;
-        ProfileBox.ItemsSource = null;
-        ProfileBox.ItemsSource = _config.Profiles;
-        ProfileBox.SelectedIndex = _config.SelectedProfile;
-        _loading = false;
-        ShowProfile();
-    }
-
-    private void ShowProfile()
-    {
-        _moves = new ObservableCollection<Move>(Current.Moves);
-        MoveGrid.ItemsSource = _moves;
-        _slotList.ClearNotes();
-        _slotList.Show(Current);
-    }
-
-    private void ProfileChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loading || ProfileBox.SelectedIndex < 0) return;
-        MoveGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        _config.SelectedProfile = ProfileBox.SelectedIndex;
-        _tracker.Reset();
-        ShowProfile();
-        SaveConfig();
-    }
-
-    private void AddProfile(object sender, RoutedEventArgs e)
-    {
-        var name = NewProfileName.Text.Trim();
-        if (name.Length == 0)
-        {
-            Status.Text = "Type a name for the new profile first.";
-            return;
-        }
-        _config.Profiles.Add(new Profile { Name = name });
-        _config.SelectedProfile = _config.Profiles.Count - 1;
-        NewProfileName.Clear();
-        _tracker.Reset();
-        RefreshProfiles();
-        SaveConfig();
-    }
-
-    private void DeleteProfile(object sender, RoutedEventArgs e)
-    {
-        if (_config.Profiles.Count == 1)
-        {
-            Status.Text = "You need at least one profile.";
-            return;
-        }
-        if (MessageBox.Show(this, $"Delete the profile \"{Current.Name}\" and its moves?", "RogueHelper",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        _config.Profiles.RemoveAt(_config.SelectedProfile);
-        _config.SelectedProfile = 0;
-        _tracker.Reset();
-        RefreshProfiles();
-        SaveConfig();
-    }
-
-    private void MoveEdited(object? sender, DataGridCellEditEndingEventArgs e) =>
-        // The grid writes the value after this event, so save once it has.
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            Current.Moves = _moves.ToList();
-            _slotList.Show(Current);
-            SaveConfig();
-        });
-
-    private void DeleteMove(object sender, RoutedEventArgs e)
-    {
-        if (MoveGrid.SelectedItem is not Move move) return;
-        MoveGrid.CommitEdit(DataGridEditingUnit.Row, true);
-        _moves.Remove(move);
-        Current.Moves = _moves.ToList();
-        for (var i = 0; i < Profile.SlotCount; i++)
-            if (Current.Slots[i] == move.Id) Current.Slots[i] = null;
-        _slotList.Show(Current);
-        SaveConfig();
-    }
-
-    private void TimerOptionChanged(object sender, RoutedEventArgs e)
-    {
-        _config.DodgeTimers = DodgeTimersBox.IsChecked == true;
-        _config.M2Timers = M2TimersBox.IsChecked == true;
-        _config.PerfectBlockTimer = PerfectBlockBox.IsChecked == true;
-        _config.ShowSeconds = SecondsBox.IsChecked == true;
-        _config.CooldownTimers = CooldownTimersBox.IsChecked == true;
-        _config.SnapTimers = SnapTimersBox.IsChecked == true;
-        _config.OneSnapTimer = OneSnapBox.IsChecked == true;
-        _config.AssumeSnapCooldown = AssumeSnapBox.IsChecked == true;
-        ApplyTimerOptions();
-        SaveConfig();
-    }
-
-    private void AssumedSnapSecondsChanged(object sender, TextChangedEventArgs e)
-    {
-        // The window is still being built when the text is first set.
-        if (_config is null || _tracker is null) return;
-        var text = AssumedSnapSecondsBox.Text.Replace(',', '.');
-        if (!double.TryParse(text, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
-            || seconds is <= 0 or > 600) return;
-        _config.AssumedSnapSeconds = seconds;
-        ApplyTimerOptions();
-    }
-
-    private TimerView TimersShown => new(_config.CooldownTimers, _config.SnapTimers, _config.OneSnapTimer);
+    private TimerView TimersShown => new(_config.CooldownTimers, _config.SnapTimers, _config.OneSnapTimer,
+        move => Traits.Shows(Current, move));
 
     private void ApplyTimerOptions()
     {
@@ -518,29 +383,6 @@ public partial class MainWindow : Window
         _tracker.TrackPerfectBlock = _config.PerfectBlockTimer;
         _tracker.AssumedSnapCooldown = _config.AssumeSnapCooldown ? _config.AssumedSnapSeconds : 0;
         _tracker.ClearDisabled();
-    }
-
-    private void PlaceChosen(object sender, RoutedEventArgs e)
-    {
-        // At most one of the two: ticking one takes the other's tick away.
-        var box = (CheckBox)sender;
-        _config.ChosenPlace = box.IsChecked != true ? null : box == KheiBox ? RogueLineage.Khei : RogueLineage.Gaia;
-        ShowChosenPlace();
-        RefreshSession();
-        SaveConfig();
-    }
-
-    private void ShowChosenPlace()
-    {
-        GaiaBox.IsChecked = _config.ChosenPlace == RogueLineage.Gaia;
-        KheiBox.IsChecked = _config.ChosenPlace == RogueLineage.Khei;
-    }
-
-    private void RobloxOnlyChanged(object sender, RoutedEventArgs e)
-    {
-        _config.OnlyInRoblox = RobloxOnly.IsChecked == true;
-        _input.ForgetChat();
-        SaveConfig();
     }
 
     private void SaveConfig()

@@ -1,4 +1,4 @@
-# Pushing a version tag (v1.0.1) builds RogueHelper.exe and publishes it as a release, which downloaded
+# Pushing a version tag (v1.0.1) builds RogueToolbox.exe and publishes it as a release, which downloaded
 # copies then update themselves to.
 name: Release
 
@@ -24,4 +24,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME release/RogueHelper.exe THIRD-PARTY-LICENSES.md --title "RogueHelper $env:GITHUB_REF_NAME" --generate-notes
+        # RogueHelper.exe is the same program under the old name: copies from before the rename look for it.
+        run: |
+          Copy-Item release/RogueToolbox.exe release/RogueHelper.exe
+          gh release create $env:GITHUB_REF_NAME release/RogueToolbox.exe release/RogueHelper.exe THIRD-PARTY-LICENSES.md --title "Rogue Toolbox $env:GITHUB_REF_NAME" --generate-notes

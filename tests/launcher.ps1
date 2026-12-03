@@ -1,7 +1,7 @@
 # Tries the updater against made-up repositories in the temp folder. Run: tests\launcher.ps1
 $ErrorActionPreference = 'Stop'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'Launcher\update.ps1')
-$top = Join-Path $env:TEMP ('RogueHelper-update-' + [guid]::NewGuid().ToString('N'))
+$top = Join-Path $env:TEMP ('RogueToolbox-update-' + [guid]::NewGuid().ToString('N'))
 $failed = 0
 
 function Run([string] $folder, [string] $arguments) {

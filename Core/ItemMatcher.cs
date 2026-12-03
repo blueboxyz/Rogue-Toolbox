@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Which inventory card a macro's item name means. Clicking the wrong item is worse than not finding it, and

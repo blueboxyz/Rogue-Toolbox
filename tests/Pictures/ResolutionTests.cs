@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 
 static class ResolutionTests
 {
@@ -34,7 +34,7 @@ static class ResolutionTests
 
     static int StripHeight(int gameHeight)
     {
-        var type = typeof(CooldownTracker).Assembly.GetType("RogueHelper.HotbarScanService")!;
+        var type = typeof(CooldownTracker).Assembly.GetType("RogueToolbox.HotbarScanService")!;
         var method = type.GetMethod("StripHeight", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         return method is null ? Math.Min(160, gameHeight) : (int)method.Invoke(null, [gameHeight])!;
     }

@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public enum MovementAction { Dash, PerfectBlock, Fist, DoubleJump }
 
@@ -18,13 +18,9 @@ public partial class CooldownTracker
 
     private static readonly TimeSpan DoubleJumpWindow = TimeSpan.FromSeconds(0.5);
 
-    // Moves only a Whisperer has: the only class with a double jump.
-    private static readonly string[] WhispererMoves =
-        ["Elegant Slash", "Needle's Eye", "Violent Slash", "Threading Needle", "The Soul", "The Shadow", "Double Jump"];
-
     private readonly Timers _movement = new();
 
-    /// <summary>Dash and double jump timers.</summary>
+    /// <summary>The dash timer.</summary>
     public bool TrackDodges { get; set; } = true;
 
     public bool TrackPerfectBlock { get; set; } = true;
@@ -49,12 +45,13 @@ public partial class CooldownTracker
         if (TrackM2 && EmptyHanded) Use(MovementAction.Fist, now);
     }
 
-    /// <summary>Space: two presses close together are a double jump, for Whisperers.</summary>
+    /// <summary>Space: two presses close together are a double jump, for Whisperers (a profile switch).</summary>
     public void Jump(Profile profile, TimeSpan now)
     {
         var doubled = _lastJump is { } last && now - last <= DoubleJumpWindow;
         _lastJump = doubled ? null : now;
-        if (TrackDodges && doubled && IsWhisperer(profile)) Use(MovementAction.DoubleJump, now);
+        if (doubled && Traits.IsOn(profile, Traits.Whisperer))
+            Use(MovementAction.DoubleJump, now, Running(profile, "Enshroud", now) is null ? null : EnshroudJumpSeconds);
     }
 
     public IEnumerable<(MovementAction Action, TimeSpan Left)> MovementTimers(TimeSpan now) =>
@@ -63,9 +60,7 @@ public partial class CooldownTracker
     /// <summary>Drops the running timers of whatever has just been switched off.</summary>
     public void ClearDisabled()
     {
-        if (!TrackDodges)
-            foreach (var action in new[] { MovementAction.Dash, MovementAction.DoubleJump })
-                _movement.Remove(action.ToString());
+        if (!TrackDodges) _movement.Remove(MovementAction.Dash.ToString());
         if (!TrackPerfectBlock) _movement.Remove(MovementAction.PerfectBlock.ToString());
         if (!TrackM2) _movement.Remove(MovementAction.Fist.ToString());
     }
@@ -78,8 +73,4 @@ public partial class CooldownTracker
         var key = action.ToString();
         if (!_movement.IsBusy(key, now)) _movement.Start(key, seconds ?? MovementSeconds[action], now);
     }
-
-    private static bool IsWhisperer(Profile profile) =>
-        Enumerable.Range(0, Profile.SlotCount).Any(i =>
-            profile.MoveInSlot(i) is { } move && WhispererMoves.Contains(move.Name, StringComparer.OrdinalIgnoreCase));
 }

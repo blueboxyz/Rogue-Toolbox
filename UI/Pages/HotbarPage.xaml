@@ -1,0 +1,57 @@
+<UserControl x:Class="RogueToolbox.HotbarPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <local:CooldownConverter x:Key="Cooldown"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="Hotbar" Style="{DynamicResource PageTitle}"/>
+
+        <Border Style="{DynamicResource CardBox}">
+            <WrapPanel>
+                <TextBlock Text="Profile" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <ComboBox x:Name="ProfileBox" Width="150" Margin="0,0,16,4" SelectionChanged="ProfileChanged"/>
+                <TextBox x:Name="NewProfileName" Width="130" Margin="0,0,6,4" ToolTip="Name for a new profile"/>
+                <Button Content="New profile" Margin="0,0,6,4" Click="AddProfile"/>
+                <Button Content="Delete profile" Margin="0,0,0,4" Click="DeleteProfile"/>
+            </WrapPanel>
+        </Border>
+
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="On your keys" Style="{DynamicResource Heading}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="LeftSlots"/>
+                    <StackPanel x:Name="RightSlots" Grid.Column="2"/>
+                </Grid>
+                <TextBlock Style="{DynamicResource Note}"
+                           Text="Read automatically. F2 reads it again, F4 resets all cooldowns. Press a slot key, then click: left for M1, right (or R) for M2 or snap."/>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="Moves" Style="{DynamicResource Heading}"/>
+                <DataGrid x:Name="MoveGrid" Height="300" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="False"
+                          CanUserSortColumns="False" SelectionMode="Single" HeadersVisibility="Column"
+                          CellEditEnding="MoveEdited">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Name" Width="*" MinWidth="120" Binding="{Binding Name}"/>
+                        <DataGridTextColumn Header="Your M1" Width="65" Binding="{Binding Cooldown, Converter={StaticResource Cooldown}}"/>
+                        <DataGridTextColumn Header="M2/snap" Width="70" Binding="{Binding Cooldown2, Converter={StaticResource Cooldown}}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Left" Content="Delete selected move" VerticalAlignment="Top" Click="DeleteMove"/>
+                    <TextBlock Text="Leave your values blank to use the database." Style="{DynamicResource Note}" Margin="10,4,0,0"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

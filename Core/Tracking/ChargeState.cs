@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Which charge is on, if any.</summary>
 public class ChargeState

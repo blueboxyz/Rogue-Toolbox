@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 // Moves with their own rules: snap casting, stances, Tenebris orbs, Gate and Power Surge.
 public partial class CooldownTracker
@@ -124,5 +124,6 @@ public partial class CooldownTracker
         _toggledOn.Clear();
         _guessedSnaps.Clear();
         _movement.Clear();
+        ResetClasses();
     }
 }

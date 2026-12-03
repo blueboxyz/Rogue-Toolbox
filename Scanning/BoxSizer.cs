@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// The game animates the selected slot through many sizes. A box that follows each one looks like it is

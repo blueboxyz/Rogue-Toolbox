@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The running helpers. Off until you turn them on.</summary>
 public class RunSettings

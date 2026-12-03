@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Presses keys and clicks for macros, the auto clicker and running. Nothing else in the app sends input.</summary>
 internal sealed class InputSender : IMacroInput, IClickInput

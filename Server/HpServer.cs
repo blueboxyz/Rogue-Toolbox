@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper.Server;
+namespace RogueToolbox.Server;
 
 /// <summary>The web service: one address to send your health to, which answers with the others'.</summary>
 public static class HpServer
@@ -29,7 +29,7 @@ public static class HpServer
         var requests = new CallerLimit(RequestsPerTenSeconds, TimeSpan.FromSeconds(10));
         var wrong = new CallerLimit(WrongPerMinute, TimeSpan.FromMinutes(1));
 
-        app.MapGet("/", () => "RogueHelper sharing server");
+        app.MapGet("/", () => "Rogue Toolbox sharing server");
         app.MapPost("/sync", (HttpRequest request, ShareUpdate update) =>
         {
             var caller = Caller.Of(request.Headers["CF-Connecting-IP"].FirstOrDefault(), request.HttpContext.Connection.RemoteIpAddress);

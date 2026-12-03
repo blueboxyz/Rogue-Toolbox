@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Connects <see cref="RunAssist"/> to the keyboard: hears your keys from the hook and sends its answers, in

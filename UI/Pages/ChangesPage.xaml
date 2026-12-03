@@ -1,0 +1,8 @@
+<UserControl x:Class="RogueToolbox.ChangesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="Changes" Style="{DynamicResource PageTitle}"/>
+        <StackPanel x:Name="Versions"/>
+    </StackPanel>
+</UserControl>

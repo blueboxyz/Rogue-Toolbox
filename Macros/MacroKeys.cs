@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Which keys do what, by scan code.</summary>
 public static class MacroKeys
@@ -36,7 +36,7 @@ public static class MacroKeys
             >= FirstSlot and < FirstSlot + 12 => "The number row is the hotbar.",
             0x11 or 0x1E or 0x1F or 0x20 or 0x39 => "That key moves your character.",
             0x1C or 0x35 => "That key is for chat.",
-            0x3C or 0x3E => "RogueHelper already uses that key.",   // F2, F4
+            0x3C or 0x3E => "Rogue Toolbox already uses that key.",   // F2, F4
             Escape => "Escape stops a macro.",
             _ => null,
         };

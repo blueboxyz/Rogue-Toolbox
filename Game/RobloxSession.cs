@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Follows Roblox's own log file to know which place the player is in. The log is not an official

@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Shared\RogueHelper.Shared.csproj" />
+    <ProjectReference Include="..\Shared\RogueToolbox.Shared.csproj" />
   </ItemGroup>
 
 </Project>

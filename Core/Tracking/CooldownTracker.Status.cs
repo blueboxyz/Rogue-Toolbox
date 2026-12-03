@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public enum TimerKind { Cooldown, Starting, Active, M2, Snap, Running, WaitingForEnter, Orbs }
 

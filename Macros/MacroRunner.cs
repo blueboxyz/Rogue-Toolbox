@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>What a macro needs to know about the game.</summary>
 public interface IMacroGame
@@ -53,7 +53,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
     public MacroKey ShiftLockKey { get; set; } = new(MacroKeys.LeftShift, false);
 
     /// <summary>The pause between steps, so the game has a frame to react.</summary>
-    public int StepDelayMs { get; set; } = 40;
+    public int StepDelayMs { get; set; } = 20;
 
     public bool Running => _stop is not null;
 

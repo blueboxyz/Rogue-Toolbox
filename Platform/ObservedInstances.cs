@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Which Roblox instances the app looks at. None picked means all of them.</summary>
 public static class ObservedInstances

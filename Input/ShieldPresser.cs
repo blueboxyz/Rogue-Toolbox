@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Raises a mana shield: waits a moment, taps G if wanted, then holds F.</summary>
 /// <param name="mayRun">The game still has the keyboard.</param>

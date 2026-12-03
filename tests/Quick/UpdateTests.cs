@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The exe's self update against a pretend GitHub and made-up files.</summary>
@@ -22,17 +22,17 @@ static class UpdateTests
     {
         var bytes = Encoding.UTF8.GetBytes("the new program");
         var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        string Json(string tag, string digest, string url = "https://github.com/x/y/releases/download/v/RogueHelper.exe") =>
-            $$"""{"tag_name":"{{tag}}","assets":[{"name":"RogueHelper.exe","browser_download_url":"{{url}}","digest":"sha256:{{digest}}"}]}""";
+        string Json(string tag, string digest, string url = "https://github.com/x/y/releases/download/v/RogueToolbox.exe") =>
+            $$"""{"tag_name":"{{tag}}","assets":[{"name":"RogueToolbox.exe","browser_download_url":"{{url}}","digest":"sha256:{{digest}}"}]}""";
 
         Check("release is read", Release.Parse(Json("v1.2.0", hash)) is { Version: { Minor: 2 } });
-        Check("a download from elsewhere is refused", Release.Parse(Json("v1.2.0", hash, "https://example.invalid/RogueHelper.exe")) is null);
+        Check("a download from elsewhere is refused", Release.Parse(Json("v1.2.0", hash, "https://example.invalid/RogueToolbox.exe")) is null);
         Check("nonsense is refused", Release.Parse("{\"message\":\"Not Found\"}") is null && Release.Parse("<html>") is null);
 
-        var folder = Directory.CreateTempSubdirectory("RogueHelper-update-").FullName;
+        var folder = Directory.CreateTempSubdirectory("RogueToolbox-update-").FullName;
         try
         {
-            var exe = Path.Combine(folder, "RogueHelper.exe");
+            var exe = Path.Combine(folder, "RogueToolbox.exe");
             async Task<(bool Found, bool Installed, string Now)> Try(string json)
             {
                 File.WriteAllText(exe, "old");

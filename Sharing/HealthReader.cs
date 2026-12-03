@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Reads the health bar of each instance from its own window, whether it is in front or not.</summary>
 internal sealed class HealthReader : IDisposable

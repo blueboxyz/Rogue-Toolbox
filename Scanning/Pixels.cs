@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// A picture's pixels as blue, green, red, alpha. The scans run many times a second, so the memory is borrowed

@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Turns raw keys and clicks into game actions, ignoring chat typing and other windows.</summary>
 internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSlots,
@@ -44,7 +44,7 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
     public Func<bool, bool>? InterceptLeft;
 
     public event Action<int>? SlotPressed;
-    public event Action? LeftClick, RightClick, RightRelease, ScanRequested, ResetRequested, Confirmed, Dash, PerfectBlock, Jump;
+    public event Action? LeftClick, RightClick, RightRelease, ScanRequested, ResetRequested, Confirmed, Dash, PerfectBlock, Jump, ChargePressed;
 
     public void Start()
     {
@@ -91,6 +91,7 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
         }
         else if (scanCode == RKey && !extended) Use(RightClick);
         else if (scanCode == QKey && !extended) Use(Dash);
+        else if (scanCode == 0x22 && !extended) ChargePressed?.Invoke();   // G
         else if (scanCode == SpaceKey && !extended) Use(Jump);
         // Scan codes 0x02-0x0D are the number row from 1 to "=", whatever the keyboard layout types there.
         else if (scanCode is >= 0x02 and <= 0x0D && !extended) SlotPressed?.Invoke(scanCode - 0x02);

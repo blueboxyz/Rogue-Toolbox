@@ -6,7 +6,7 @@ using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public static class HotbarScanner
 {

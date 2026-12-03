@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Taps G again and again between your M1s: from a press of the left button until a moment after the last one.

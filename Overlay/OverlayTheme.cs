@@ -1,7 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The overlay's Rogue Lineage style: every colour and the font are here.</summary>
 internal static class OverlayTheme

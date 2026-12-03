@@ -1,8 +1,8 @@
 using System.Windows.Threading;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
-/// <summary>The line in the settings window showing how much processor the app uses.</summary>
+/// <summary>The line on the App page showing how much processor the app uses.</summary>
 public partial class MainWindow
 {
     private readonly CpuUsage _cpu = new(Environment.ProcessorCount);
@@ -25,7 +25,7 @@ public partial class MainWindow
     {
         var (used, elapsed) = _processTimes.Read();
         _cpu.Add(used, elapsed, GameWindow.IsFocused() && Listening);
-        CpuText.Text = $"CPU used by RogueHelper: {_cpu.Now:0.0} % now  |  {_cpu.Average:0.0} % average since start  |  " +
-                       (_cpu.InGame is { } game ? $"{game:0.0} % average in game" : "not measured in game yet");
+        AppSettings.ShowCpu($"Used by Rogue Toolbox: {_cpu.Now:0.0} % now  |  {_cpu.Average:0.0} % average since start  |  " +
+                       (_cpu.InGame is { } game ? $"{game:0.0} % average in game" : "not measured in game yet"));
     }
 }

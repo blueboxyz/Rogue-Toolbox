@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Pictures of the game. Normally of Roblox's own window, which leaves our overlay out of them. If Windows

@@ -1,0 +1,28 @@
+<UserControl x:Class="RogueToolbox.ClickerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="Auto clicker" Style="{DynamicResource PageTitle}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <CheckBox x:Name="ClickerBox" Content="Enable" Click="ClickerChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="Clicks per second (1-100)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ClickerRateBox" Width="50" Margin="8,0,16,0" TextChanged="NumberChanged"
+                             ToolTip="The game may not register very high speeds."/>
+                    <TextBlock Text="Starts after holding (ms)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ClickerHoldBox" Width="50" Margin="8,0,0,0" TextChanged="NumberChanged"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="On/off key (optional)" VerticalAlignment="Center"/>
+                    <Button x:Name="ToggleKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                    <Button x:Name="RemoveKeyButton" Content="Remove"/>
+                </WrapPanel>
+                <TextBlock x:Name="KeyNote" Style="{DynamicResource Note}"
+                           Text="Press it in Roblox to switch the auto clicker on or off. The key reaches the game too."/>
+                <TextBlock Style="{DynamicResource Note}" Margin="0,8,0,0"
+                           Text="Hold the left mouse button in Roblox and it clicks until you let go. A normal click stays one click. It does not run on the open inventory, so you can still drag items. Games can forbid this and ban for it."/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

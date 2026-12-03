@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Which snaps you want a mana shield right after.</summary>
 public static class ManaShield

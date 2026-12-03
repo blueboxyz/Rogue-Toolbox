@@ -12,7 +12,7 @@
 
   // Buffs: the effect lasts first, then the cooldown
   { "name": "Agility", "lasts": 10, "cooldown": 30, "verified": true },
-  { "name": "Bane", "lasts": 10, "cooldown": 25, "verified": true },
+  { "name": "Bane", "lasts": 10, "manaDashLasts": 20, "cooldown": 25, "verified": true },
   { "name": "Leviathan Plunge", "lasts": 35, "cooldown": 40, "verified": true },
   { "name": "Hyper Body", "startup": 1.5, "lasts": 90, "cooldown": 30, "verified": true },
   { "name": "Tempest Soul", "lasts": 5, "cooldown": 10, "verified": true },
@@ -31,8 +31,10 @@
   // Longer effects and moves with their own states
   { "name": "Awakened", "lasts": 25.5, "cooldown": 60, "verified": true },
   { "name": "Soul Rip", "m2Lasts": 25, "m2": 35, "split": true, "verified": true },
-  { "name": "Flood", "lasts": 30, "cooldown": 600 },
-  { "name": "Galvanize", "cooldown": 600 },
+  // Lasts includes the debuff that follows (Flood Finite 15 s, Red Veil 5 s): the cooldown starts after it
+  { "name": "Flood", "lasts": 45, "cooldown": 6000 },
+  { "name": "Galvanize", "startup": 1.8, "lasts": 60, "cooldown": 6000 },
+  { "name": "Bloodline", "lasts": 35, "cooldown": 6000 },
   { "name": "Decompose", "toggleLock": 1.5, "m2": 31, "m2NeedsToggle": true, "split": true, "verified": true },
 
   // Weapons: no left-click cooldown, 3s right click

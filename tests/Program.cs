@@ -1,7 +1,7 @@
 using System.IO;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 // Tests quick|pictures|all <project folder>      Tests frames <video> <output folder> <from,to,count>      Tests bench|macrotime <project folder>
@@ -13,6 +13,7 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
 (string Name, int Limit, Func<Task> Run)[] quick =
 [
     ("tracker", 20, Sync(TrackerTests.Run)),
+    ("class and race", 20, Sync(ClassTests.Run)),
     ("blocking", 20, Sync(BlockingTests.Run)),
     ("session", 20, Sync(SessionTests.Run)),
     ("mana", 20, Sync(ManaTests.Run)),
@@ -22,16 +23,11 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
     ("mana shield", 20, ShieldTests.Run),
     ("g tapping", 20, ChargeTests.Run),
     ("update", 30, UpdateTests.Run),
+    ("rename", 20, Sync(RenameTests.Run)),
+    ("change log", 20, Sync(ChangeLogTests.Run)),
     ("macros", 30, MacroTests.Run),
     ("auto clicker", 40, ClickerTests.Run),
-    ("main window", 30, Sync(() =>
-    {
-        _ = new MainWindow();
-        Check(true, "main window builds");
-        var sharing = new SharingWindow(new ShareSettings(), () => { });
-        sharing.ShowInstances([(new RobloxWindow(1, 2, DateTime.UtcNow), "unknown")]);
-        Check(true, "sharing window builds");
-    })),
+    ("windows", 30, Sync(WindowTests.Run)),
 ];
 (string Name, int Limit, Func<Task> Run)[] pictures =
 [

@@ -12,6 +12,9 @@
     <Optimize>true</Optimize>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0</Version>
+    <!-- What Task Manager and the exe's properties show. -->
+    <Product>Rogue Toolbox</Product>
+    <AssemblyTitle>Rogue Toolbox</AssemblyTitle>
     <!-- Set by release.ps1: only the downloadable exe replaces itself. -->
     <DefineConstants Condition="'$(SelfUpdate)' == 'true'">$(DefineConstants);SELFUPDATE</DefineConstants>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -20,7 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="Shared\RogueHelper.Shared.csproj" />
+    <ProjectReference Include="Shared\RogueToolbox.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +31,8 @@
     <Content Include="Data\moves.json" Link="moves.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Optional overlay font and its license. -->
     <Content Include="Fonts\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Shown on the Changes page. -->
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>
 
 </Project>

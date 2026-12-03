@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Turns "slot key, left click, right click" into cooldowns. No Windows or UI code here.</summary>
 public partial class CooldownTracker(MoveDatabase database)
@@ -93,6 +93,13 @@ public partial class CooldownTracker(MoveDatabase database)
         }
 
         var m1 = M1Key(move);
+        // Awakened can be switched off by clicking it again.
+        if (move.Name.Equals("Awakened", StringComparison.OrdinalIgnoreCase)
+            && _timers.Active(m1, now) is var on && on > TimeSpan.Zero && on < TimeSpan.FromSeconds((info?.Lasts ?? 0) - 1))
+        {
+            _timers.EndActive(m1, now);
+            return;
+        }
         if (_timers.IsBusy(m1, now)) return;   // clicking again doesn't restart it
         if (SharesCastCooldown(info))
         {
@@ -112,7 +119,7 @@ public partial class CooldownTracker(MoveDatabase database)
             _stance = new Stance(move.Id, now, info, cooldown.Value);
             return;
         }
-        var lasts = info?.Lasts ?? 0;
+        var lasts = info is { ManaDashLasts: > 0 } && Traits.IsOn(profile, Traits.ManaDash) ? info.ManaDashLasts : info?.Lasts ?? 0;
         var startup = info?.Startup ?? 0;
         _timers.Start(m1, cooldown.Value, now, lasts, startup);
         if (info is { CancelOnUnequip: true }) _drink = (m1, now + TimeSpan.FromSeconds(startup));

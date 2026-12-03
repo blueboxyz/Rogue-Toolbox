@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Finds the move that OCR text most likely means.</summary>
 public static class MoveMatcher

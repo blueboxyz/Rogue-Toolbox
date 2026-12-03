@@ -1,5 +1,5 @@
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The health bar in frames of a 1920x1072 recording, where it was full.</summary>

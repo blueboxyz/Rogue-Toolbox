@@ -1,5 +1,5 @@
 using System.Windows;
-using RogueHelper;
+using RogueToolbox;
 
 // A pretend game, keyboard and mouse button.
 class Fake : IMacroGame, IMacroInput

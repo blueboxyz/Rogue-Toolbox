@@ -2,7 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Replaces the downloaded exe with a newer one from the project's GitHub releases. A running exe can be
@@ -29,7 +29,7 @@ public sealed class SelfUpdater(HttpClient http, string exe, Version current)
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, Latest);
-            request.Headers.UserAgent.ParseAdd("RogueHelper");
+            request.Headers.UserAgent.ParseAdd("RogueToolbox");
             using var response = await http.SendAsync(request, stop);
             if (!response.IsSuccessStatusCode) return null;
             return Release.Parse(await response.Content.ReadAsStringAsync(stop)) is { } found && found.Version > current ? found : null;

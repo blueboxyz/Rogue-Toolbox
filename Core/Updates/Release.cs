@@ -1,11 +1,11 @@
 using System.Text.Json;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>A published version of the app: where its exe is and what its contents must hash to.</summary>
 public record Release(Version Version, string Url, string Sha256)
 {
-    public const string FileName = "RogueHelper.exe";
+    public const string FileName = "RogueToolbox.exe";
 
     /// <summary>
     /// Reads GitHub's answer about the latest release. Null when it is not something to install: no exe, no

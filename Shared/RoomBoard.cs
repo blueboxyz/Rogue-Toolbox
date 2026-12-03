@@ -1,4 +1,4 @@
-namespace RogueHelper.Sharing;
+namespace RogueToolbox.Sharing;
 
 /// <summary>Who is in which room right now. Kept in memory only; whoever falls silent is forgotten.</summary>
 public class RoomBoard

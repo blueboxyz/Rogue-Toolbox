@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The cooldown rules, with made-up times.</summary>
@@ -212,6 +212,7 @@ static class TrackerTests
     t.Dash(S(0)); t.PerfectBlock(S(0)); t.Fist(S(0));
     Check(Move_(MovementAction.Dash, 0) == 1.5 && Move_(MovementAction.PerfectBlock, 0) == 3 && Move_(MovementAction.Fist, 0) == 2.8, "dash, PB and fist");
     t.Reset(); t.PressSlot(0); t.Fist(S(0)); Check(Move_(MovementAction.Fist, 0) == 0, "no fist while something is equipped");
+    r.Switches[Traits.Whisperer] = true;
     t.Jump(r, S(1)); t.Jump(r, S(1.2)); Check(Move_(MovementAction.DoubleJump, 1.2) == 4.1, "Whisperer double jump");
     t.Reset(); t.Jump(az, S(1)); t.Jump(az, S(1.2)); Check(Move_(MovementAction.DoubleJump, 1.2) == 0, "no double jump for others");
     t.Reset();

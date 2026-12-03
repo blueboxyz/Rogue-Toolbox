@@ -1,89 +1,75 @@
-<Window x:Class="RogueHelper.MainWindow"
+<Window x:Class="RogueToolbox.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:RogueHelper"
-        Title="RogueHelper" Width="1000" Height="790" MinWidth="920" MinHeight="720">
-    <Window.Resources>
-        <local:CooldownConverter x:Key="Cooldown"/>
-    </Window.Resources>
-    <DockPanel Margin="12">
+        xmlns:local="clr-namespace:RogueToolbox"
+        Title="Rogue Toolbox" Width="900" Height="700" MinWidth="720" MinHeight="460">
+    <DockPanel>
 
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Profile" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <ComboBox x:Name="ProfileBox" Width="160" SelectionChanged="ProfileChanged"/>
-            <TextBox x:Name="NewProfileName" Width="140" Margin="16,0,6,0" VerticalContentAlignment="Center"/>
-            <Button Content="New profile" Padding="10,2" Click="AddProfile"/>
-            <Button Content="Delete profile" Padding="10,2" Margin="6,0,0,0" Click="DeleteProfile"/>
-            <Button Content="Macros..." Padding="10,2" Margin="24,0,0,0" Click="OpenMacros"/>
-            <Button Content="Instances and sharing..." Padding="10,2" Margin="6,0,0,0" Click="OpenSharing"/>
-        </StackPanel>
-
-        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,10,0,0" TextWrapping="Wrap"/>
-
-        <Expander DockPanel.Dock="Bottom" Header="Box position, for the line-up outlines before the hotbar is found (pixels)" Margin="0,8,0,0">
-            <StackPanel Margin="0,6,0,0">
-                <WrapPanel x:Name="LayoutPanel"/>
-                <CheckBox x:Name="AlignBox" Content="Show outlines on all slots (visible once you switch to Roblox)" Margin="0,8,0,0"/>
+        <!-- Always in sight: the last thing that happened, the place, and what may press keys. -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,1,0,0" Padding="12,6">
+            <StackPanel>
+                <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                <WrapPanel TextElement.Foreground="{DynamicResource Dim}">
+                    <TextBlock x:Name="PlaceText" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="MacrosState" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="MenuState" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="RunState" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="ChargeState" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="ShieldState" Margin="0,0,18,0"/>
+                    <TextBlock x:Name="ClickerState"/>
+                </WrapPanel>
             </StackPanel>
-        </Expander>
+        </Border>
 
-        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <TextBlock TextWrapping="Wrap" Text="The hotbar is read automatically. F2 reads it again, F4 resets all cooldowns. Press a slot key, then click: left for M1, right (or R) for M2 or snap."/>
-            <CheckBox x:Name="RobloxOnly" Content="Only react while Rogue Lineage (Gaia or Khei) is focused" Margin="0,6,0,0" Click="RobloxOnlyChanged"/>
-            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                <TextBlock Text="If the place is not detected, tick it:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <CheckBox x:Name="GaiaBox" Content="Gaia" Margin="0,0,12,0" VerticalAlignment="Center" Click="PlaceChosen"/>
-                <CheckBox x:Name="KheiBox" Content="Khei" Margin="0,0,12,0" VerticalAlignment="Center" Click="PlaceChosen"/>
-                <TextBlock Text="(a tick overrules the detection)" VerticalAlignment="Center" Opacity="0.7"/>
-            </StackPanel>
-            <TextBlock x:Name="GameText" Margin="0,4,0,0" Opacity="0.7"/>
-            <TextBlock x:Name="CpuText" Margin="0,4,0,0" Opacity="0.7"/>
-            <WrapPanel Margin="0,8,0,0">
-                <CheckBox x:Name="CooldownTimersBox" Content="Cooldown timers" Margin="0,0,16,0" Click="TimerOptionChanged"/>
-                <CheckBox x:Name="SnapTimersBox" Content="Snap timers" Margin="0,0,16,0" Click="TimerOptionChanged"/>
-                <CheckBox x:Name="OneSnapBox" Content="One snap timer above the hotbar instead of on each spell" Click="TimerOptionChanged"/>
-            </WrapPanel>
-            <CheckBox x:Name="SecondsBox" Content="Show seconds on the timers" Margin="0,8,0,0" Click="TimerOptionChanged"/>
-            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                <CheckBox x:Name="AssumeSnapBox" Content="Assume a cooldown for snaps with no known value, of" VerticalAlignment="Center" Click="TimerOptionChanged"/>
-                <TextBox x:Name="AssumedSnapSecondsBox" Width="40" Margin="6,0" TextChanged="AssumedSnapSecondsChanged"/>
-                <TextBlock Text="seconds (a guess: marked ? on the timer)" VerticalAlignment="Center"/>
-            </StackPanel>
-            <TextBlock Text="Optional timers" FontWeight="Bold" Margin="0,8,0,0"/>
-            <CheckBox x:Name="DodgeTimersBox" Content="Dodge timers: dash and double jump" Margin="0,4,0,0" Click="TimerOptionChanged"/>
-            <CheckBox x:Name="PerfectBlockBox" Content="Perfect block (PB) timer" Margin="0,4,0,0" Click="TimerOptionChanged"/>
-            <CheckBox x:Name="M2TimersBox" Content="M2 timers: right click on weapons, moves and fists (snap casts are always tracked)" Margin="0,4,0,0" Click="TimerOptionChanged"/>
-            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.7"
-                       Text="Not guaranteed to be accurate. These are guessed from your key presses and clicks, so they can start when the game did nothing."/>
-        </StackPanel>
-
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
+        <Border DockPanel.Dock="Left" Width="150" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,0,1,0">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Moves (leave your values blank to use the database)" FontWeight="Bold" Margin="0,0,0,4"/>
-                <Button DockPanel.Dock="Bottom" Content="Delete selected move" Margin="0,6,0,0" Click="DeleteMove"/>
-                <DataGrid x:Name="MoveGrid" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="False"
-                          CanUserSortColumns="False" SelectionMode="Single" HeadersVisibility="Column"
-                          CellEditEnding="MoveEdited">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}"/>
-                        <DataGridTextColumn Header="Your M1" Width="60" Binding="{Binding Cooldown, Converter={StaticResource Cooldown}}"/>
-                        <DataGridTextColumn Header="M2/snap" Width="60" Binding="{Binding Cooldown2, Converter={StaticResource Cooldown}}"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <CheckBox x:Name="DarkBox" DockPanel.Dock="Bottom" Content="Dark mode" Margin="14,8,8,12" Click="DarkChanged"/>
+                <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Margin="0,8,0,0"
+                         ItemContainerStyle="{DynamicResource NavItem}" SelectionChanged="PagePicked">
+                    <ListBoxItem Content="Hotbar"/>
+                    <ListBoxItem Content="Timers"/>
+                    <ListBoxItem Content="Class and race"/>
+                    <ListBoxItem Content="Macros"/>
+                    <ListBoxItem Content="Combat helpers"/>
+                    <ListBoxItem Content="Auto clicker"/>
+                    <ListBoxItem Content="Sharing"/>
+                    <ListBoxItem Content="App"/>
+                    <ListBoxItem Content="Changes"/>
+                </ListBox>
             </DockPanel>
+        </Border>
 
-            <DockPanel Grid.Column="2">
-                <TextBlock DockPanel.Dock="Top" Text="Hotbar" FontWeight="Bold" Margin="0,0,0,4"/>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="SlotPanel"/>
-                </ScrollViewer>
-            </DockPanel>
+        <!-- One page at a time, in the order of the list. Each scrolls on its own and keeps its place. -->
+        <Grid x:Name="Pages">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2">
+                <local:HotbarPage x:Name="Hotbar"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:TimersPage x:Name="Timers"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:ClassRacePage x:Name="ClassRace"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:MacrosPage x:Name="Macros"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:HelpersPage x:Name="Helpers"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:ClickerPage x:Name="Clicker"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:SharingPage x:Name="Sharing"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:AppPage x:Name="AppSettings"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12,14,2" Visibility="Collapsed">
+                <local:ChangesPage x:Name="Changes"/>
+            </ScrollViewer>
         </Grid>
     </DockPanel>
 </Window>

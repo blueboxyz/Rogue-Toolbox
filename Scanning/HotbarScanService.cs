@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public record ScanResult(string[] Texts, int Visible, int Matched, bool Changed)
 {

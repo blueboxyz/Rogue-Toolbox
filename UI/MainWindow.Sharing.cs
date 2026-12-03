@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Threading;
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Which Roblox instances are observed, and sharing health with other players.</summary>
 public partial class MainWindow
@@ -14,13 +14,17 @@ public partial class MainWindow
     private readonly DispatcherTimer _instanceTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private HealthShare _share = null!;
     private ShareClient? _shareClient;
-    private SharingWindow? _sharingWindow;
     private List<RobloxWindow> _instances = [];
     private int _playing;          // the observed instance last in front
     private string _shareProblem = "";
 
     private void SetUpSharing()
     {
+        Sharing.Setup(_config.Share, () =>
+        {
+            SaveConfig();
+            ApplySharing();
+        });
         _share = new HealthShare(_healthReader.ReadAsync,
             update => _shareClient?.SendAsync(update) ?? Task.FromResult(new ShareResult(null, "off")));
         _shareTimer.Tick += (_, _) => _ = ShareTickAsync();
@@ -47,7 +51,7 @@ public partial class MainWindow
         // A picked instance that has closed is forgotten; with none left, all are observed again.
         var picked = ObservedInstances.Picked;
         if (picked.Count > 0) ObservedInstances.Pick(picked.Where(id => _instances.Any(i => i.ProcessId == id)));
-        _sharingWindow?.ShowInstances(_instances.Select(i => (i, _instanceSessions.For(i).Description)).ToList());
+        Sharing.ShowInstances(_instances.Select(i => (i, _instanceSessions.For(i).Description)).ToList());
     }
 
     /// <summary>With more than one Roblox open, the newest log may be another one's: follow the one in front.</summary>
@@ -80,7 +84,7 @@ public partial class MainWindow
             _shareClient = new ShareClient(address, settings.Password);
             _shareTimer.Start();
         }
-        _sharingWindow?.ShowStatus(_shareProblem.Length > 0 ? _shareProblem : "Connecting...");
+        Sharing.ShowStatus(_shareProblem.Length > 0 ? _shareProblem : "Connecting...");
     }
 
     private async Task ShareTickAsync()
@@ -101,13 +105,13 @@ public partial class MainWindow
             var name = _config.Share.Name.Trim() is { Length: > 0 } own ? own : "Player";
             await _share.TickAsync(sharing, _config.Share.Code, name, () => _clock.Elapsed);
             if (_shareClient is null) return;   // switched off while waiting
-            _sharingWindow?.ShowStatus(sharing.Count == 0
+            Sharing.ShowStatus(sharing.Count == 0
                 ? "No observed Roblox is in Gaia or Khei."
                 : string.Join("\n", sharing.Select(s => $"Roblox {s.Window.ProcessId}: {_share.Describe(s.Window.ProcessId, _clock.Elapsed)}")));
         }
         catch (Exception ex)
         {
-            _sharingWindow?.ShowStatus("Sharing failed: " + ex.Message);
+            Sharing.ShowStatus("Sharing failed: " + ex.Message);
             _lastError = $"{ex.GetType().Name}: {ex.Message}";
         }
     }
@@ -126,23 +130,5 @@ public partial class MainWindow
         var scale = UiScale;
         var boxes = AllyBoxes.Build(_share.OthersFor(focused, _clock.Elapsed), area, scale);
         _allyOverlay.Display(boxes, AllyBoxes.Canvas(area, scale));
-    }
-
-    private void OpenSharing(object sender, RoutedEventArgs e)
-    {
-        if (_sharingWindow is not null)
-        {
-            _sharingWindow.Activate();
-            return;
-        }
-        _sharingWindow = new SharingWindow(_config.Share, () =>
-        {
-            SaveConfig();
-            ApplySharing();
-        }) { Owner = this };
-        _sharingWindow.Closed += (_, _) => _sharingWindow = null;
-        _sharingWindow.Show();
-        RefreshInstances();
-        if (_shareProblem.Length > 0) _sharingWindow.ShowStatus(_shareProblem);
     }
 }

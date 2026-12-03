@@ -1,5 +1,5 @@
 using System.IO;
-using RogueHelper;
+using RogueToolbox;
 
 /// <summary>A test that cannot run here, for example because its picture is not on this PC.</summary>
 class Skipped(string reason) : Exception(reason);

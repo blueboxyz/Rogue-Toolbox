@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// The overlay on the mana bar: a frame over the whole bar and the equipped spell's casting ranges inside it.

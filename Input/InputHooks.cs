@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// System-wide keyboard and mouse button hooks. They listen, and pass every event on unchanged, except a macro

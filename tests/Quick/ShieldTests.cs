@@ -1,4 +1,4 @@
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The mana shield after a snap. Nothing is really pressed.</summary>
@@ -20,6 +20,13 @@ static class ShieldTests
         tracker.RightClick(hotbar, at);
         Check("not while its cooldown runs", !tracker.SnapReady(hotbar, at + TimeSpan.FromSeconds(1)));
         Check("ready again afterwards", tracker.SnapReady(hotbar, at + TimeSpan.FromSeconds(60)));
+
+        var saved = new ShieldSettings { DelayMs = 150, HoldMs = 500 };
+        saved.Upgrade();
+        Check("the old defaults become the new ones", (saved.DelayMs, saved.HoldMs) == (50, 215));
+        saved = new ShieldSettings { DelayMs = 150, HoldMs = 300 };
+        saved.Upgrade();
+        Check("your own times are kept", (saved.DelayMs, saved.HoldMs) == (150, 300));
 
         var settings = new ShieldSettings { DelayMs = 20, HoldMs = 60 };
         var (mayRun, blocking) = (true, false);

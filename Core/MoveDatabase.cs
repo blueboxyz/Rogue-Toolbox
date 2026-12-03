@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public class MoveDatabase
 {

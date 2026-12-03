@@ -1,6 +1,6 @@
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// How full the mana bar is. The empty part has a few known colours (from the original tool); anything else,

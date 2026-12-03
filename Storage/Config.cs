@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public class Config
 {
@@ -30,10 +30,12 @@ public class Config
     public bool AssumeSnapCooldown { get; set; }
     public double AssumedSnapSeconds { get; set; } = 5;
 
+    /// <summary>The app window in dark instead of plain. The overlay on the game is not affected.</summary>
+    public bool DarkTheme { get; set; }
+
     public ShareSettings Share { get; set; } = new();
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RogueHelper", "config.json");
+    private static readonly string FilePath = AppFolder.File("config.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>Loads the config. An unreadable file is kept aside, never silently overwritten.</summary>

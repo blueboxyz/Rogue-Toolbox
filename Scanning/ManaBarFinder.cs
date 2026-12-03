@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The inside of the game's mana bar, between its two side rails.</summary>
 public record ManaBar(Int32Rect Inside)

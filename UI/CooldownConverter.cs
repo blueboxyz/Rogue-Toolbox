@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Accepts both "2.5" and "2,5". Blank means no cooldown.</summary>
 public class CooldownConverter : IValueConverter

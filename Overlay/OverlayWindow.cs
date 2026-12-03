@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>A see-through, click-through, always-on-top window covering the hotbar.</summary>
 public class OverlayWindow : Window
@@ -16,7 +16,7 @@ public class OverlayWindow : Window
 
     public OverlayWindow()
     {
-        Title = "RogueHelper overlay";
+        Title = "Rogue Toolbox overlay";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;

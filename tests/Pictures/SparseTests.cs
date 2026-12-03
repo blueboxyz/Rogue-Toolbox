@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 
 /// <summary>Hotbars with only one to three items, with one of them selected (drawn larger, tab and all).</summary>
 static class SparseTests

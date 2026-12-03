@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// The one cooldown every snap spell shares. Its length is that of the snap that was used,

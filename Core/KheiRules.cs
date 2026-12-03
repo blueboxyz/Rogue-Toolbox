@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The "khei" block of a moves.json entry.</summary>
 public class KheiRules

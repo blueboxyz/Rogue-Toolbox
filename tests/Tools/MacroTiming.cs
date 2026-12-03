@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>
@@ -53,7 +53,7 @@ static class MacroTiming
     private static async Task Reading()
     {
         var shot = new BitmapImage(new Uri(Picture("5.webp")));
-        var watcher = typeof(CooldownTracker).Assembly.GetType("RogueHelper.InventoryWatcher")!;
+        var watcher = typeof(CooldownTracker).Assembly.GetType("RogueToolbox.InventoryWatcher")!;
         var panel = (Int32Rect)watcher.GetMethod("Panel")!.Invoke(null, [shot.PixelWidth, shot.PixelHeight, 1.0])!;
         var buffer = new byte[panel.Width * panel.Height * 4];
         new FormatConvertedBitmap(new CroppedBitmap(shot, panel), PixelFormats.Bgra32, null, 0).CopyPixels(buffer, panel.Width * 4, 0);

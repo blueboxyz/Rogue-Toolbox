@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// A move you are "inside" (Rift Dive, Blade Crash, Withstand). A left click ends it, or it ends by

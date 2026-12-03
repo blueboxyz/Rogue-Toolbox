@@ -2,7 +2,8 @@
 
 ## Rogue Lineage Assist Tool
 
-Cooldown values, rules, the slot and number tab detection, and the running method follow
+Cooldown values, rules, the slot and number tab detection, the race and class rules, the picture of the
+"Dodges:" text, and the running method follow
 https://github.com/rtcsim244144-hash/Rogue-Lineage-Assist-Tool
 
     MIT License

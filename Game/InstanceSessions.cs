@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Follows the place and server of each running Roblox by itself.</summary>
 public class InstanceSessions

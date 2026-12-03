@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
-using RogueHelper.Server;
-using RogueHelper.Sharing;
+using RogueToolbox;
+using RogueToolbox.Server;
+using RogueToolbox.Sharing;
 using static Support;
 
 /// <summary>Instances and their logs, reading a drawn health bar, and sharing through a real local server.</summary>

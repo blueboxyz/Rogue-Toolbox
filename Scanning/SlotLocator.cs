@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// A slot on screen: its number (0-11) and the inside of its square. Measured is false when its own size

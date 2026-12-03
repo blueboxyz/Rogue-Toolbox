@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Turns readings of the processor time used so far into percentages of the whole PC (all cores together).

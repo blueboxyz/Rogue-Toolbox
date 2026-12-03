@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Reads the key written on the cream tab above a slot by comparing its shape with known digits.

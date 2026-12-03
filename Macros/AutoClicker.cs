@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public class ClickerSettings
 {
@@ -9,6 +9,11 @@ public class ClickerSettings
 
     /// <summary>How long the button is held before it starts, so that a normal click stays one click.</summary>
     public int HoldMs { get; set; } = 200;
+
+    /// <summary>Switches the auto clicker on and off from the game. Not set unless you want one.</summary>
+    public MacroKey ToggleKey { get; set; }
+
+    public bool Toggles(MacroKey key) => ToggleKey.IsSet && key == ToggleKey;
 }
 
 /// <summary>The left mouse button, as the auto clicker presses it.</summary>

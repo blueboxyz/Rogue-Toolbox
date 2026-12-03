@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Waits a few milliseconds accurately. Ordinary sleeping comes in steps of about 16ms, which would cap

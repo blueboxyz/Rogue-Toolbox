@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The keys running is about, and the two arrow keys used to steer a run.</summary>
 public enum RunKey { W, A, S, D, F, Q, G, Up, Down, Click }   // Click: the left mouse button

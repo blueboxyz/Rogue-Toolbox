@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace RogueHelper.Sharing;
+namespace RogueToolbox.Sharing;
 
 public static class ShareKeys
 {

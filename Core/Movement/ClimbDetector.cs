@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Notices climbing the way Super Gaian's tool does: Space twice, then the mana falling slowly and steadily

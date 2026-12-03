@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Which log belongs to which running Roblox. Each one writes its own, named after the moment it started.

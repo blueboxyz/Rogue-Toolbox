@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace RogueHelper.Server;
+namespace RogueToolbox.Server;
 
 /// <summary>Whom a request is counted against.</summary>
 public static class Caller

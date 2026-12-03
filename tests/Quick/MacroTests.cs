@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The macro runner against a pretend game: nothing is really pressed.</summary>
@@ -93,7 +93,7 @@ Check("F6 and Z are fine",
     new[] { 0x40, 0x2C }.All(c => MacroKeys.WhyNotATrigger(new MacroKey(c, false), new MacroKey(0x29, false), new MacroKey(0x2A, false)) is null));
 
 // What SendInput is handed must have Windows' size, or nothing is ever sent.
-var input = typeof(MacroRunner).Assembly.GetType("RogueHelper.InputSender")!.GetNestedType("Input", System.Reflection.BindingFlags.NonPublic)!;
+var input = typeof(MacroRunner).Assembly.GetType("RogueToolbox.InputSender")!.GetNestedType("Input", System.Reflection.BindingFlags.NonPublic)!;
 Check("input structure is 40 bytes", Marshal.SizeOf(input) == 40, Marshal.SizeOf(input).ToString());
 
 // Saved and read back the same.

@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Where the slots are, relative to the bottom centre of the game window.</summary>
 public class BarLayout

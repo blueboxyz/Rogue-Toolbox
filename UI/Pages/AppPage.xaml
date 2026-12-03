@@ -1,0 +1,33 @@
+<UserControl x:Class="RogueToolbox.AppPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="App" Style="{DynamicResource PageTitle}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="Game" Style="{DynamicResource Heading}"/>
+                <CheckBox x:Name="RobloxOnly" Content="Only react while Rogue Lineage (Gaia or Khei) is focused" Click="RobloxOnlyChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="If the place is not detected, tick it:" Margin="0,0,10,0"/>
+                    <CheckBox x:Name="GaiaBox" Content="Gaia" Margin="0,0,12,0" Click="PlaceChosen" ToolTip="A tick overrules the detection"/>
+                    <CheckBox x:Name="KheiBox" Content="Khei" Click="PlaceChosen" ToolTip="A tick overrules the detection"/>
+                </WrapPanel>
+                <TextBlock x:Name="GameText" Style="{DynamicResource Note}"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="Overlay box position" Style="{DynamicResource Heading}"/>
+                <WrapPanel x:Name="LayoutPanel"/>
+                <CheckBox x:Name="AlignBox" Content="Show outlines on all slots (visible once you switch to Roblox)" Margin="0,4,0,0"/>
+                <TextBlock Style="{DynamicResource Note}" Text="In pixels. Only places the line-up outlines until the hotbar has been found."/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="CPU use" Style="{DynamicResource Heading}"/>
+                <TextBlock x:Name="CpuText" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

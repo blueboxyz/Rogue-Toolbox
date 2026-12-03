@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The mana shield after snap Ignis and snap Snarvindur.</summary>
 public partial class MainWindow

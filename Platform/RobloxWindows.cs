@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>One running Roblox with its window.</summary>
 public record RobloxWindow(IntPtr Handle, int ProcessId, DateTime StartedUtc);

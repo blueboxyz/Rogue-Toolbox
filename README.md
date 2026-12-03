@@ -1,4 +1,4 @@
-# RogueHelper
+# Rogue Toolbox
 
 A cooldown overlay for Rogue Lineage on Windows, written in C# (.NET 10, WPF). It watches which keys and
 mouse buttons you press and draws timers over your hotbar. The tracker only watches. The one part that presses
@@ -12,12 +12,12 @@ keys and clicks for you is **macros, the auto clicker and running**, which are o
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - A Windows OCR language (installed with most Windows languages)
 
-**Just want to use it?** Download `RogueHelper.exe` from the
+**Just want to use it?** Download `RogueToolbox.exe` from the
 [latest release](https://github.com/blueboxyz/Rogue-Toolbox/releases/latest) and run it. It needs no .NET install and
 checks for a newer release each time it starts. It is not signed, so Windows may warn about it. Put it in a folder you
 can write to (not Program Files), or it can't update itself.
 
-**Run it from the source:** double-click `RogueHelper.cmd`. A small window checks git for newer files, builds and starts the app.
+**Run it from the source:** double-click `RogueToolbox.cmd`. A small window checks git for newer files, builds and starts the app.
 An update is only taken when it can't overwrite anything of yours: with your own changes or commits in the folder,
 or offline, it says so and starts what you have. It needs a `git clone` of the project, not a downloaded zip.
 Updating runs whatever has been pushed to the repository.
@@ -30,15 +30,33 @@ dotnet run
 
 Close the app before running it again after a code or data change, or the build cannot replace the running file.
 
-If nothing reacts in game and Roblox is running as administrator, run RogueHelper as administrator too.
+If nothing reacts in game and Roblox is running as administrator, run Rogue Toolbox as administrator too.
 
 ## Using it
 
-1. Start RogueHelper and join Gaia or Khei.
-2. Should the app not detect which of the two you are in, tick **Gaia** or **Khei**. A tick overrules the detection
+Everything is in one window, with the pages listed down the left side:
+
+| Page | What is on it |
+|---|---|
+| Hotbar | Profiles, which move is on which key, and the moves with your own cooldowns |
+| Timers | Which timers are drawn, and the optional ones |
+| Class and race | Switches for what only one race or class has |
+| Macros | Your macros, the inventory and Shiftlock keys, and the pause between steps |
+| Combat helpers | Auto menu, running, G tapping and the mana shield |
+| Auto clicker | The auto clicker |
+| Sharing | Roblox instances and health sharing |
+| App | Only in Rogue Lineage, Gaia or Khei by hand, the overlay's box position and CPU use |
+| Changes | What each version changed, from `CHANGELOG.md` |
+
+The bar at the bottom shows the last message, the detected place and which of the parts that press keys or click
+are switched on. **Dark mode**, under the page list, switches between the plain and the dark look; the overlay on
+the game stays as it is. Pages scroll, so the window can be made small.
+
+1. Start Rogue Toolbox and join Gaia or Khei.
+2. Should the app not detect which of the two you are in, tick **Gaia** or **Khei** on the App page. A tick overrules the detection
    until you remove it.
 3. The hotbar is read automatically, up to 60 times a second while Roblox is focused. It does not need to be full.
-4. Check the **Hotbar** list in the app. Pick any unrecognised move by hand.
+4. Check the **Hotbar** page. Pick any unrecognised move by hand.
 5. Play. Press a slot key, then click.
 
 | Input | Does |
@@ -51,14 +69,14 @@ If nothing reacts in game and Roblox is running as administrator, run RogueHelpe
 | F4 | Reset all timers |
 | Q, F | Dash and perfect block cooldowns (a backwards dash, with only S held, is 2.5s). Optional |
 | Right click, nothing equipped, Shiftlock on | Fist M2 cooldown |
-| Space twice | Double jump (when Whisperer moves are on the hotbar) |
+| Space twice | Double jump (Whisperer switched on) |
 
 While F is held you are blocking, so clicks, R, Q and Space start no cooldowns. Only the perfect block timer does.
 Slot keys still equip.
 
 The overlay is only drawn while Roblox is focused.
 
-**Settings:** "Show seconds on the timers" writes the time left on the bars. "Cooldown timers" and "Snap timers"
+**Settings** (Timers page): "Show seconds on the timers" writes the time left on the bars. "Cooldown timers" and "Snap timers"
 hide either kind (they are still tracked). "One snap timer" shows the shared snap
 cooldown once, as a tag above the hotbar, instead of on every spell. A snap with its own cooldown stays on its slot.
 
@@ -70,7 +88,7 @@ snaps with no known value" and set the seconds; those timers are marked with `?`
 
 **Demon Flip's** right click is always tracked, whatever the M2 setting says.
 
-**Optional timers:** dodge timers (dash, double jump), the perfect block timer and M2 timers (right click on
+**Optional timers:** the dash timer, the perfect block timer and M2 timers (right click on
 weapons, moves and fists) are separate settings, off until you tick them in the app. They are not guaranteed to
 be accurate: they are guessed from key presses and clicks, so they can start when the game did nothing. Snap
 casts are always tracked.
@@ -81,7 +99,7 @@ Do this for moves that show `snap ?`, such as Tenebris.
 **No hotbar, no tracking:** in menus and loading screens nothing is drawn and no cooldown starts. Timers already
 running keep counting and show again when the hotbar returns.
 
-**Box position:** the boxes follow the slots found on screen. The numbers under "Box position" only place the
+**Box position:** the boxes follow the slots found on screen. The numbers under "Overlay box position" (App page) only place the
 line-up outlines before the hotbar has been found.
 
 **Mana bar:** with a spell equipped, a frame goes over your mana bar with its casting ranges: light blue for a
@@ -95,9 +113,34 @@ stripes are a snap cooldown. Timers above the hotbar are small bars that empty f
 that item, and the enlarged card is taken to be the equipped one. Other clicks inside the inventory are ignored.
 The tracker does not open the inventory or click anything; only a macro you made does.
 
+## Class and race
+
+The switches are saved with each profile. A move's timer also needs the move on your hotbar or in the inventory.
+
+| Race or class | Switch | Starts |
+|---|---|---|
+| Dzin | Awakened: 25.5 s, then 60 s. Clicking it again switches it off | On |
+| Dzin | Count Awakened's 10 dodges from the "Dodges:" text; none left ends it | Off |
+| Fischeran | 5 dodges counted from the "Dodges:" text; 60 s to regenerate from the first | Off |
+| Dinakeri, Wraith Knight | Soul Rip | On |
+| Vind | Tempest Soul | On |
+| Rigan | Flood: 30 s, 15 s Flood Finite, then 6000 s | On |
+| Construct | Galvanize: starts after 1.8 s, 60 s, then 6000 s | On |
+| Haseldan | Bloodline: 30 s, 5 s Red Veil, then 6000 s | On |
+| Metascroom, Scroom | Decompose | On |
+| Desendra | Ink Blot | On |
+| Whisperer | Double jump: 4.1 s, 2.1 s while Enshroud lasts | Off |
+| Cadence | Songs | On |
+| Lapidarist | Shards | On |
+| Dragon Sage, Faceless | Five mana dashes, 5.2 s each: a dash with mana, or just after G, takes one. Bane lasts 20 s. The "Dash 5/5" tag above the hotbar stays while this is ticked | Off |
+
+The rules and values are Super Gaian's. The dodge counters, mana dashes and the three 6000 s cooldowns have not
+been checked in game. Not copied from that tool: Bloodline's passive and its low health requirement, Flood being
+ready again after rejoining, Ctrl+Q forcing an ordinary dash, and the song meters.
+
 ## Macros
 
-Press **Macros...** in the app, tick **Enable macros**, make a macro, give it a key and switch to the game. A new
+Open the **Macros** page, tick **Enable macros**, make a macro, give it a key and switch to the game. A new
 macro starts as: open inventory, left click "Sigil Helmet", close inventory.
 
 | Step | Does |
@@ -110,7 +153,8 @@ macro starts as: open inventory, left click "Sigil Helmet", close inventory.
 | Wait | Pauses for the given milliseconds |
 | Click Menu button | Finds the game's "Menu" button (top right) by reading it, and clicks it |
 
-**Menu on a key:** press **New menu macro**, then give it a key. Like every macro it needs the hotbar to be showing.
+**Menu on a key** is not a macro any more: see **Auto menu** below. "Click Menu button" is still a step for your
+own macros.
 
 - One key press runs the steps once. Nothing repeats by itself.
 - Item steps go as fast as the screen shows them: no fixed pause after the inventory opens. Just before clicking,
@@ -131,13 +175,22 @@ macro starts as: open inventory, left click "Sigil Helmet", close inventory.
 - The inventory is not scrolled: the item has to be visible.
 - **Games can forbid macros and ban for them.** Check the rules before using this.
 
-Macros are saved in `%APPDATA%\RogueHelper\macros.json`. Earlier versions of the list are kept in
-`%APPDATA%\RogueHelper\macro-backups` (copy one over `macros.json` while the app is closed). Only one copy of
+Macros are saved in `%APPDATA%\RogueToolbox\macros.json`. Earlier versions of the list are kept in
+`%APPDATA%\RogueToolbox\macro-backups` (copy one over `macros.json` while the app is closed). Only one copy of
 the app can run at a time.
+
+## Auto menu
+
+On the **Combat helpers** page: tick it and set a key. Pressing the key in Roblox clicks the game's Menu button,
+once. It works with macros off, needs the hotbar showing and chat closed, and can block the key from the game.
+A macro you had that only clicked Menu is moved here by itself.
 
 ## Auto clicker
 
-In the **Macros...** window, tick **Enable** under "Auto clicker". It has its own switch and works with macros off.
+Open the **Auto clicker** page and tick **Enable**. It has its own switch and works with macros off.
+
+- **On/off key (optional):** set one to switch the auto clicker on and off while in Roblox. "Clicker on" or
+  "Clicker off" shows in the bottom right corner. The key also reaches the game, and does nothing in chat.
 
 - Hold the left mouse button and it clicks repeatedly until you let go. It starts after you have held for 200ms
   (adjustable), so a normal click stays one click.
@@ -155,7 +208,7 @@ instead and hides the overlay from recordings.
 
 ## Running
 
-In the **Macros...** window, under "Running". The helpers are off until you tick them and work with macros off.
+On the **Combat helpers** page, under "Running". The helpers are off until you tick them and work with macros off.
 
 - **Double tap A, S or D to run that way.** While it runs you can change direction with WASD; letting go of all of
   them stops. Letting go of W while running, with another direction held, carries on that way. Q (dash) and G end it.
@@ -178,12 +231,12 @@ the same. Games can forbid this and ban for it.
 ## Mana shield
 
 After a snap of Ignis or Snarvindur (right click or R) the app taps G and holds F for you. It is on to begin with. The G tap
-and both times are set in the **Macros...** window, where it can also be switched off. Nothing happens while a snap cooldown is running or while you hold
+and both times are set on the **Combat helpers** page, where it can also be switched off. Nothing happens while a snap cooldown is running or while you hold
 F yourself. It presses keys for you; games can forbid that and ban for it.
 
 ## Instances and health sharing
 
-Press **Instances and sharing...** in the app.
+Open the **Sharing** page.
 
 **Instances:** every running Roblox is listed, with its place. Tick the ones to use; with none ticked, all are
 used. The tracker, macros and auto clicker only react to a ticked one. **Show** brings that window to the front.
@@ -208,7 +261,7 @@ Ticks are not saved: they are for the Roblox running now.
 
 ## CPU use
 
-The app's window shows how much of the processor RogueHelper itself uses, as a share of all cores like Task
+The **App** page shows how much of the processor Rogue Toolbox itself uses, as a share of all cores like Task
 Manager: **now** (the last second), **average since start**, and **average in game** (only while the game is in
 front and being tracked). Looking at the window takes the game out of focus, so the last one is the figure for
 playing. Nothing is saved: it starts over with the app.
@@ -233,9 +286,9 @@ playing. Nothing is saved: it starts over with the app.
 | `Platform/` | Windows API declarations and finding the Roblox window |
 | `Scanning/` | Screen capture, locating slots by their number tabs, OCR (once per slot picture) and assigning moves |
 | `Storage/` | Saved settings |
-| `UI/` | The settings window |
+| `UI/` | The app's window: `Pages/` holds one page each, `Themes/` the plain and dark looks |
 | `Updates/` | How the downloaded exe updates itself |
-| `Launcher/` | The update check and start window behind `RogueHelper.cmd` (`tests\launcher.ps1` tests it) |
+| `Launcher/` | The update check and start window behind `RogueToolbox.cmd` (`tests\launcher.ps1` tests it) |
 
 
 ## How the parts connect
@@ -294,14 +347,15 @@ A completely new kind of rule goes in `Core/Tracking/`. A new charge also needs 
 
 ## Settings and files
 
-- Your settings are saved in `%APPDATA%\RogueHelper\config.json`.
+- Your settings are saved in `%APPDATA%\RogueToolbox\config.json`.
+- The app was called RogueHelper before. Its first start copies `%APPDATA%\RogueHelper` over and leaves it there.
 - A settings file that cannot be read is renamed to `config.json.broken-<date>`, not overwritten.
 - The current place is read from Roblox's logs in `%LOCALAPPDATA%\Roblox\logs`. This is not an official
   interface; if it stops working, the app tracks in any Roblox game.
 
 ## When something stops working
 
-`%APPDATA%\RogueHelper\diagnostics.log` records, whenever it changes, the game window's size, whether the
+`%APPDATA%\RogueToolbox\diagnostics.log` records, whenever it changes, the game window's size, whether the
 hotbar is seen and where the overlay window is. It holds nothing from the game or about you.
 
 ## Switches in the code

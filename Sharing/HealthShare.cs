@@ -1,6 +1,6 @@
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>An observed instance that is in a game, so can share.</summary>
 public record SharingInstance(RobloxWindow Window, string GameServer);

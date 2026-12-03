@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Updates a profile's slots from what was read on screen.</summary>
 public static class HotbarAssigner

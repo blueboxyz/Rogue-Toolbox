@@ -1,7 +1,7 @@
 using System.Windows;
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The others' health bars, stacked at the left of the game below Roblox's own buttons.</summary>
 public static class AllyBoxes

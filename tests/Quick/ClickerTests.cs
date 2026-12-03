@@ -1,5 +1,5 @@
 using System.Windows;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>The auto clicker with a pretend button. Real timing, nothing really clicked.</summary>

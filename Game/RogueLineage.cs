@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// The places of the Rogue Lineage experience (universe 1087859240). It has no separate private server

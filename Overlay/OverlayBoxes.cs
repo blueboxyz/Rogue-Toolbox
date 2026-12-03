@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 public enum BoxStyle
 {
@@ -33,7 +33,11 @@ public record SlotBox(Int32Rect Rect, string Label, BoxStyle Style, Color Color 
 
 /// <summary>Which timers to draw. Hidden ones are still tracked.</summary>
 /// <remarks>OneSnap: the shared snap cooldown as a single tag above the hotbar, not on every spell.</remarks>
-public record TimerView(bool Cooldowns = true, bool Snaps = true, bool OneSnap = false);
+public record TimerView(bool Cooldowns = true, bool Snaps = true, bool OneSnap = false, Func<string, bool>? Move = null)
+{
+    /// <summary>False for a move whose race or class timer is switched off.</summary>
+    public bool Wants(string move) => Move?.Invoke(move) != false;
+}
 
 /// <summary>Decides what the overlay draws and where.</summary>
 public static class OverlayBoxes
@@ -78,6 +82,7 @@ public static class OverlayBoxes
             var slot = slots[i];
             if (slot.Width == 0) continue;   // this slot is not on the hotbar right now
             var move = profile.MoveInSlot(i);
+            if (move is not null && !view.Wants(move.Name)) move = null;
             var timer = move is null ? null : tracker.SlotStatus(move, now);
             if (timer is not null && Wanted(timer, view)) boxes.Add(TimerBox(slot, timer, scale, showSeconds));
             else if (align) boxes.Add(new SlotBox(slot, keyNames[i], BoxStyle.Outline, Scale: scale));
@@ -96,7 +101,7 @@ public static class OverlayBoxes
                     Diamonds.GetValueOrDefault(extra.Tag, Colors.Gray), scale, Whole(extra.Part, rect.Width)));
             }
         }
-        boxes.AddRange(RowAbove(slots, tracker, now, showSeconds, view));
+        boxes.AddRange(RowAbove(slots, profile, tracker, now, showSeconds, view));
         return boxes;
     }
 
@@ -107,7 +112,7 @@ public static class OverlayBoxes
         view ??= new TimerView();
         var boxes = new List<SlotBox>();
         foreach (var (rect, move) in cards)
-            if (tracker.SlotStatus(move, now) is { } timer && Wanted(timer, view))
+            if (view.Wants(move.Name) && tracker.SlotStatus(move, now) is { } timer && Wanted(timer, view))
                 boxes.Add(TimerBox(rect, timer, scale, showSeconds));
         return boxes;
     }
@@ -150,7 +155,7 @@ public static class OverlayBoxes
     /// A row of tags centred above the hotbar: the one snap cooldown, if wanted there, and whatever movement is
     /// cooling down.
     /// </summary>
-    private static IEnumerable<SlotBox> RowAbove(Int32Rect[] slots, CooldownTracker tracker, TimeSpan now, bool showSeconds, TimerView view)
+    private static IEnumerable<SlotBox> RowAbove(Int32Rect[] slots, Profile profile, CooldownTracker tracker, TimeSpan now, bool showSeconds, TimerView view)
     {
         var shown = slots.Where(s => s.Width > 0).ToList();
         var tags = new List<(string Name, Color Color, BoxStyle Style, TimeSpan Left, double Part)>();
@@ -161,6 +166,8 @@ public static class OverlayBoxes
             var (name, color) = Movements[action];
             tags.Add((name, color, BoxStyle.Tag, remaining, tracker.MovementPart(action, now)));
         }
+        foreach (var tag in tracker.ClassTags(profile, now))
+            tags.Add((tag.Name, Diamonds[tag.Kind == "mana" ? "snap" : "ice"], BoxStyle.Tag, tag.Left, tag.Part));
         if (shown.Count == 0 || tags.Count == 0) yield break;
 
         var centre = (shown.Min(s => s.X) + shown.Max(s => s.X + s.Width)) / 2;
@@ -171,7 +178,7 @@ public static class OverlayBoxes
         foreach (var (name, color, style, remaining, part) in tags)
         {
             yield return new SlotBox(new Int32Rect(left, top, Px(MovementWidth), Px(TagHeight)),
-                showSeconds ? $"{name} {Seconds(remaining)}" : name, style, color, scale, Whole(part, Px(MovementWidth)));
+                showSeconds && remaining > TimeSpan.Zero ? $"{name} {Seconds(remaining)}" : name, style, color, scale, Whole(part, Px(MovementWidth)));
             left += Px(MovementWidth + TagGap);
         }
     }

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// A small local record of why the overlay is or isn't showing, written only when that changes. It holds
@@ -10,8 +10,7 @@ public class DiagnosticLog
 {
     private const long MaximumBytes = 200_000;
 
-    public static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RogueHelper", "diagnostics.log");
+    public static readonly string FilePath = AppFolder.File("diagnostics.log");
 
     private string _last = "";
 

@@ -1,5 +1,5 @@
 # The way to start the app: checks git for newer files, builds, then launches, behind a small window.
-# Double-click RogueHelper.cmd in the folder above.
+# Double-click RogueToolbox.cmd in the folder above.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
 . (Join-Path $PSScriptRoot 'update.ps1')
@@ -8,10 +8,10 @@ $root = Split-Path $PSScriptRoot -Parent
 [xml] $layout = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RogueHelper" Width="380" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        Title="Rogue Toolbox" Width="380" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize" WindowStyle="ToolWindow">
     <StackPanel Margin="20">
-        <TextBlock Text="RogueHelper" FontSize="20" FontWeight="Bold"/>
+        <TextBlock Text="Rogue Toolbox" FontSize="20" FontWeight="Bold"/>
         <TextBlock x:Name="Status" Margin="0,8,0,10" TextWrapping="Wrap"/>
         <ProgressBar x:Name="Bar" Height="6" IsIndeterminate="True"/>
         <Button x:Name="Close" Content="Close" Margin="0,14,0,0" Padding="16,3" HorizontalAlignment="Right" Visibility="Collapsed"/>
@@ -46,8 +46,8 @@ function Stop-WithMessage([string] $text) {
 
 $window.Show()
 try {
-    if (Get-Process RogueHelper -ErrorAction SilentlyContinue) {
-        Show-Status 'RogueHelper is already running.' 1500
+    if (Get-Process RogueToolbox, RogueHelper -ErrorAction SilentlyContinue) {
+        Show-Status 'Rogue Toolbox is already running.' 1500
         exit 0
     }
 
@@ -57,11 +57,11 @@ try {
     if ($closed) { exit 0 }
 
     Show-Status $(if ($update.Updated) { 'Building the new version...' } else { 'Starting...' })
-    $build = Invoke-Quiet 'dotnet' 'build RogueHelper.csproj -nologo -v quiet' $root 300 $idle
-    $exe = Get-ChildItem (Join-Path $root 'bin\Debug') -Recurse -Filter RogueHelper.exe -ErrorAction SilentlyContinue |
+    $build = Invoke-Quiet 'dotnet' 'build RogueToolbox.csproj -nologo -v quiet' $root 300 $idle
+    $exe = Get-ChildItem (Join-Path $root 'bin\Debug') -Recurse -Filter RogueToolbox.exe -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $build.Ok) {
-        $log = Join-Path $env:TEMP 'RogueHelper-build.log'
+        $log = Join-Path $env:TEMP 'RogueToolbox-build.log'
         $build.Text | Out-File $log -Encoding utf8
         if (-not $exe) { Stop-WithMessage "The app could not be built. Is the .NET 10 SDK installed? Details: $log" }
         Show-Status "The build failed, so the last version is starting. Details: $log" 4000

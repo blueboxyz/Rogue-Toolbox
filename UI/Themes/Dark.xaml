@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The dark theme. Both themes name the same colours; Controls.xaml draws with them. -->
+    <SolidColorBrush x:Key="Bg" Color="#1E1F22"/>
+    <SolidColorBrush x:Key="Side" Color="#18191B"/>
+    <SolidColorBrush x:Key="Card" Color="#26272B"/>
+    <SolidColorBrush x:Key="Field" Color="#1B1C1F"/>
+    <SolidColorBrush x:Key="Fg" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="Dim" Color="#9A9CA3"/>
+    <SolidColorBrush x:Key="Line" Color="#3A3C42"/>
+    <SolidColorBrush x:Key="Hover" Color="#2F3137"/>
+    <SolidColorBrush x:Key="Selected" Color="#3A3D45"/>
+    <SolidColorBrush x:Key="Accent" Color="#C9A24D"/>
+    <SolidColorBrush x:Key="AccentFg" Color="#1B1508"/>
+    <SolidColorBrush x:Key="Danger" Color="#F07C7C"/>
+</ResourceDictionary>

@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 using static Support;
 
 /// <summary>Reading a hotbar screenshot: names, positions, the selected slot.</summary>

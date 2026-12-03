@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Reads the mana level several times a second for <see cref="ClimbDetector"/>.</summary>
 internal sealed class ClimbWatcher(GameCapture capture, Func<ManaBar?> bar)

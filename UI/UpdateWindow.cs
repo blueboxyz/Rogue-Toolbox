@@ -2,7 +2,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The small "checking for updates" window shown before the downloaded exe starts.</summary>
 internal sealed class UpdateWindow : Window
@@ -12,14 +12,14 @@ internal sealed class UpdateWindow : Window
 
     private UpdateWindow()
     {
-        Title = "RogueHelper";
+        Title = "Rogue Toolbox";
         Width = 380;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
         WindowStyle = WindowStyle.ToolWindow;
         var panel = new StackPanel { Margin = new Thickness(20) };
-        panel.Children.Add(new TextBlock { Text = "RogueHelper", FontSize = 20, FontWeight = FontWeights.Bold });
+        panel.Children.Add(new TextBlock { Text = "Rogue Toolbox", FontSize = 20, FontWeight = FontWeights.Bold });
         panel.Children.Add(_status);
         panel.Children.Add(_bar);
         Content = panel;

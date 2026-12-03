@@ -1,4 +1,4 @@
-namespace RogueHelper.Server;
+namespace RogueToolbox.Server;
 
 /// <summary>At most so many of something per address in a stretch of time.</summary>
 internal class CallerLimit(int most, TimeSpan window)

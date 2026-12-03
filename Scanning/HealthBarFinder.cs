@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The inside of the game's health bar, and how much of it is red.</summary>
 public record HealthBar(Int32Rect Inside, int Percent);

@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>One entry of moves.json.</summary>
 public class MoveInfo
@@ -25,6 +25,9 @@ public class MoveInfo
 
     /// <summary>Seconds the effect lasts before the cooldown starts counting.</summary>
     public double Lasts { get; set; }
+
+    /// <summary>Above zero: how long it lasts with mana dashes on, instead of <see cref="Lasts"/>.</summary>
+    public double ManaDashLasts { get; set; }
 
     /// <summary>A spell that is snap cast with right click. All snaps share one cooldown.</summary>
     public bool Snap { get; set; }

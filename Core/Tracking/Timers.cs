@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Named countdowns. Before the cooldown proper, a countdown can have an "active" phase, and before that a
@@ -43,6 +43,13 @@ public class Timers
             : now < t.ActiveUntil ? (t.ActiveFrom, t.ActiveUntil)
             : (t.ActiveUntil, t.ReadyAt);
         return to > from ? Math.Clamp((to - now) / (to - from), 0, 1) : 0;
+    }
+
+    /// <summary>The effect is over early: its cooldown starts now, as long as it would have been.</summary>
+    public void EndActive(string key, TimeSpan now)
+    {
+        if (!_timers.TryGetValue(key, out var t) || t.ActiveUntil <= now) return;
+        _timers[key] = (t.Started, TimeSpan.FromTicks(Math.Min(t.ActiveFrom.Ticks, now.Ticks)), now, now + (t.ReadyAt - t.ActiveUntil));
     }
 
     public void Remove(string key) => _timers.Remove(key);

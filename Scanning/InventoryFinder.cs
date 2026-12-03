@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Windows;
 using System.Windows.Media.Imaging;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>An item card. The equipped one is drawn larger.</summary>
 public record FoundCard(Int32Rect Rect, bool Selected);

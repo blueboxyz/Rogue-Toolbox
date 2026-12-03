@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>How long this app has run, and how much processor time it has used in that.</summary>
 public sealed class ProcessTimes : IDisposable

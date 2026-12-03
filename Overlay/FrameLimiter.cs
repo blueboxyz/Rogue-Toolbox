@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Lets through at most a set number of frames per second, averaged on any screen refresh rate.</summary>
 public class FrameLimiter(int perSecond)

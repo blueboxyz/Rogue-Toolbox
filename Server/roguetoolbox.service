@@ -1,15 +1,15 @@
 [Unit]
-Description=RogueHelper health sharing server
+Description=Rogue Toolbox health sharing server
 After=network.target
 
 [Service]
 DynamicUser=yes
 # Optional: only a private server has a password in it.
-EnvironmentFile=-/etc/roguehelper.env
+EnvironmentFile=-/etc/roguetoolbox.env
 # Whatever happens to this, the rest of the machine keeps working.
 MemoryMax=300M
 CPUQuota=50%
-ExecStart=/opt/roguehelper/RogueHelper.Server
+ExecStart=/opt/roguetoolbox/RogueToolbox.Server
 Restart=on-failure
 
 [Install]

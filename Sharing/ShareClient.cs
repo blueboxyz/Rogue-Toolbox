@@ -2,9 +2,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using RogueHelper.Sharing;
+using RogueToolbox.Sharing;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The server's answer: the others, or what went wrong.</summary>
 public record ShareResult(List<SharedPlayer>? Others, string? Error);

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Move name to what the database says about its cooldown.</summary>
 public class DatabaseConverter(MoveDatabase database) : IValueConverter

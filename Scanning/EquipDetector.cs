@@ -1,4 +1,4 @@
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>What the screen says about the equipped slot. Slot is null when nothing is equipped.</summary>
 public readonly record struct Equip(bool Known, int? Slot)

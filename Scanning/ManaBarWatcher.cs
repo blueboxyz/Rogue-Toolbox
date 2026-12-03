@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Looks for the mana bar now and then. It doesn't move, so once a second is plenty.</summary>
 internal class ManaBarWatcher(GameCapture capture)

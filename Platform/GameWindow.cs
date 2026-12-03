@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>Finds out whether Roblox is in front, and where it is.</summary>
 internal static class GameWindow

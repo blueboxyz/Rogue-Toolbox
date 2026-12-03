@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The number boxes that nudge the overlay's position.</summary>
 internal static class LayoutInputs

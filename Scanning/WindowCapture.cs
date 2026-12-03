@@ -8,7 +8,7 @@ using Windows.Graphics.DirectX;
 using Windows.Graphics.DirectX.Direct3D11;
 using WinRT;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>
 /// Pictures of one window's own content (Windows Graphics Capture). Anything drawn on top of it, such as our

@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
-using RogueHelper;
+using RogueToolbox;
 
 static class InventoryTests
 {
@@ -121,7 +121,7 @@ static class InventoryTests
         foreach (var file in new[] { "5.webp", "6.webp", "7.webp" })
         {
             var shot = new BitmapImage(new Uri(Folder + file));
-            var panelType = typeof(CooldownTracker).Assembly.GetType("RogueHelper.InventoryWatcher")!;
+            var panelType = typeof(CooldownTracker).Assembly.GetType("RogueToolbox.InventoryWatcher")!;
             var panel = (Int32Rect)panelType.GetMethod("Panel")!.Invoke(null, [shot.PixelWidth, shot.PixelHeight, 1.0])!;
             // A frozen copy, like a captured frame.
             var cropped = new CroppedBitmap(shot, panel);

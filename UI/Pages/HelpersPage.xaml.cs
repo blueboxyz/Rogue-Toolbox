@@ -1,0 +1,102 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace RogueToolbox;
+
+/// <summary>Auto menu, running, G tapping and the mana shield. They work with the macros off.</summary>
+public partial class HelpersPage : UserControl
+{
+    private MacroStore? _store;   // null while the page is being filled in
+    private Action _save = null!;
+    private KeyPicker _menuKey = null!;
+
+    public HelpersPage() => InitializeComponent();
+
+    public void Setup(MacroStore store, Action save)
+    {
+        _save = save;
+        RunDirectionsBox.IsChecked = store.Running.Directions;
+        BlockRunBox.IsChecked = store.Running.BlockRun;
+        CastRunBox.IsChecked = store.Running.CastRun;
+        WhenWalkingBox.IsChecked = store.Running.WhenWalking;
+        PauseClimbingBox.IsChecked = store.Running.PauseClimbing;
+        MoveStackBox.IsChecked = store.Running.MoveStack;
+        ChargeSpamBox.IsChecked = store.Running.ChargeSpam;
+        ChargeEveryBox.Text = store.Running.ChargeEveryMs.ToString();
+        DoubleTapBox.Text = store.Running.DoubleTapMs.ToString();
+        ShieldBox.IsChecked = store.Shield.Enabled;
+        ShieldGBox.IsChecked = store.Shield.TapG;
+        ShieldDelayBox.Text = store.Shield.DelayMs.ToString();
+        ShieldHoldBox.Text = store.Shield.HoldMs.ToString();
+        MenuBox.IsChecked = store.Menu.Enabled;
+        MenuBlockBox.IsChecked = store.Menu.BlockKey;
+        _menuKey = new KeyPicker(MenuKeyButton, MenuRemoveButton, MenuNote, () => store.Menu.Key,
+            key => MacroKeys.WhyNotATrigger(key, store.InventoryKey, store.ShiftLockKey) ?? store.UsedBy(key, store.Menu),
+            key =>
+            {
+                store.Menu.Key = key;
+                _save();
+            });
+        _store = store;
+    }
+
+    /// <summary>True while the key button is waiting.</summary>
+    public bool Capturing => _menuKey.Capturing;
+
+    public void Offer(MacroKey key) => _menuKey.Offer(key);
+
+    /// <summary>The page is being left: stops waiting for a key.</summary>
+    public void Leave() => _menuKey.Leave();
+
+    private void MenuChanged(object sender, RoutedEventArgs e)
+    {
+        if (_store is null) return;
+        _store.Menu.Enabled = MenuBox.IsChecked == true;
+        _store.Menu.BlockKey = MenuBlockBox.IsChecked == true;
+        _save();
+    }
+
+    private void RunningChanged(object sender, RoutedEventArgs e)
+    {
+        if (_store is null) return;
+        _store.Running.Directions = RunDirectionsBox.IsChecked == true;
+        _store.Running.BlockRun = BlockRunBox.IsChecked == true;
+        _store.Running.CastRun = CastRunBox.IsChecked == true;
+        _store.Running.WhenWalking = WhenWalkingBox.IsChecked == true;
+        _store.Running.PauseClimbing = PauseClimbingBox.IsChecked == true;
+        _store.Running.MoveStack = MoveStackBox.IsChecked == true;
+        _store.Running.ChargeSpam = ChargeSpamBox.IsChecked == true;
+        _save();
+    }
+
+    // A half typed number is left alone until it is in range.
+    private void ChargeEveryChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_store is null || !int.TryParse(ChargeEveryBox.Text, out var ms) || ms is < 40 or > 1000) return;
+        _store.Running.ChargeEveryMs = ms;
+        _save();
+    }
+
+    private void DoubleTapChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_store is null || !int.TryParse(DoubleTapBox.Text, out var ms) || ms is < 80 or > 600) return;
+        _store.Running.DoubleTapMs = ms;
+        _save();
+    }
+
+    private void ShieldChanged(object sender, RoutedEventArgs e)
+    {
+        if (_store is null) return;
+        _store.Shield.Enabled = ShieldBox.IsChecked == true;
+        _store.Shield.TapG = ShieldGBox.IsChecked == true;
+        _save();
+    }
+
+    private void ShieldTimeChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_store is null) return;
+        if (int.TryParse(ShieldDelayBox.Text, out var delay) && delay is >= 0 and <= 2000) _store.Shield.DelayMs = delay;
+        if (int.TryParse(ShieldHoldBox.Text, out var hold) && hold is >= 50 and <= 3000) _store.Shield.HoldMs = hold;
+        _save();
+    }
+}

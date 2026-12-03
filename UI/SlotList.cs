@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace RogueHelper;
+namespace RogueToolbox;
 
 /// <summary>The 12 "which move is on this key" rows.</summary>
 internal class SlotList
@@ -15,24 +15,32 @@ internal class SlotList
     /// <summary>The user picked a move for a slot: slot number and move id (null = none).</summary>
     public event Action<int, string?>? Picked;
 
-    public SlotList(Panel panel)
+    /// <param name="left">Gets the first six keys.</param>
+    /// <param name="right">Gets the other six.</param>
+    public SlotList(Panel left, Panel right)
     {
         for (var i = 0; i < Profile.SlotCount; i++)
         {
             var slot = i;
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             var key = new TextBlock { Text = KeyNames[i], Width = 18, VerticalAlignment = VerticalAlignment.Center };
-            var box = new ComboBox { Width = 160, DisplayMemberPath = nameof(Move.Name) };
-            var note = new TextBlock { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6 };
+            var box = new ComboBox { DisplayMemberPath = nameof(Move.Name) };
+            var note = new TextBlock
+            {
+                Margin = new Thickness(6, 0, 0, 0), MaxWidth = 90, TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
             box.SelectionChanged += (_, _) =>
             {
                 if (_loading || box.SelectedItem is not Move move) return;
                 Picked?.Invoke(slot, move.Name.Length == 0 ? null : move.Id);
             };
             row.Children.Add(key);
-            row.Children.Add(box);
+            DockPanel.SetDock(note, Dock.Right);
             row.Children.Add(note);
-            panel.Children.Add(row);
+            row.Children.Add(box);   // last: takes the room that is left
+            (i < Profile.SlotCount / 2 ? left : right).Children.Add(row);
             _boxes[i] = box;
             _notes[i] = note;
         }
@@ -61,6 +69,9 @@ internal class SlotList
     public void ShowReadings(string[] texts)
     {
         for (var i = 0; i < texts.Length; i++)
+        {
             _notes[i].Text = texts[i].Length == 0 ? "no text" : $"read \"{texts[i]}\"";
+            _notes[i].ToolTip = _notes[i].Text;
+        }
     }
 }
