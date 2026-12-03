@@ -1,0 +1,16 @@
+[Unit]
+Description=RogueHelper health sharing server
+After=network.target
+
+[Service]
+DynamicUser=yes
+# Optional: only a private server has a password in it.
+EnvironmentFile=-/etc/roguehelper.env
+# Whatever happens to this, the rest of the machine keeps working.
+MemoryMax=300M
+CPUQuota=50%
+ExecStart=/opt/roguehelper/RogueHelper.Server
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

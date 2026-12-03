@@ -1,0 +1,335 @@
+# RogueHelper
+
+A cooldown overlay for Rogue Lineage on Windows, written in C# (.NET 10, WPF). It watches which keys and
+mouse buttons you press and draws timers over your hotbar. The tracker only watches. The one part that presses
+keys and clicks for you is **macros, the auto clicker and running**, which are off until you turn them on.
+
+## Setup
+
+**You need**
+
+- Windows 10 (version 2004 or newer) or Windows 11
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- A Windows OCR language (installed with most Windows languages)
+
+**Just want to use it?** Download `RogueHelper.exe` from the
+[latest release](https://github.com/blueboxyz/Rogue-Toolbox/releases/latest) and run it. It needs no .NET install and
+checks for a newer release each time it starts. It is not signed, so Windows may warn about it. Put it in a folder you
+can write to (not Program Files), or it can't update itself.
+
+**Run it from the source:** double-click `RogueHelper.cmd`. A small window checks git for newer files, builds and starts the app.
+An update is only taken when it can't overwrite anything of yours: with your own changes or commits in the folder,
+or offline, it says so and starts what you have. It needs a `git clone` of the project, not a downloaded zip.
+Updating runs whatever has been pushed to the repository.
+
+Or from the project folder, without the update check:
+
+```powershell
+dotnet run
+```
+
+Close the app before running it again after a code or data change, or the build cannot replace the running file.
+
+If nothing reacts in game and Roblox is running as administrator, run RogueHelper as administrator too.
+
+## Using it
+
+1. Start RogueHelper and join Gaia or Khei.
+2. Should the app not detect which of the two you are in, tick **Gaia** or **Khei**. A tick overrules the detection
+   until you remove it.
+3. The hotbar is read automatically, up to 60 times a second while Roblox is focused. It does not need to be full.
+4. Check the **Hotbar** list in the app. Pick any unrecognised move by hand.
+5. Play. Press a slot key, then click.
+
+| Input | Does |
+|---|---|
+| 1 2 3 4 5 6 7 8 9 0 - = | Equip that slot (press again to unequip) |
+| Left click | Use the move |
+| Right click or R | M2, or snap cast for spells |
+| Enter | Starts Gate's cooldown |
+| F2 | Read every slot again from scratch |
+| F4 | Reset all timers |
+| Q, F | Dash and perfect block cooldowns (a backwards dash, with only S held, is 2.5s). Optional |
+| Right click, nothing equipped, Shiftlock on | Fist M2 cooldown |
+| Space twice | Double jump (when Whisperer moves are on the hotbar) |
+
+While F is held you are blocking, so clicks, R, Q and Space start no cooldowns. Only the perfect block timer does.
+Slot keys still equip.
+
+The overlay is only drawn while Roblox is focused.
+
+**Settings:** "Show seconds on the timers" writes the time left on the bars. "Cooldown timers" and "Snap timers"
+hide either kind (they are still tracked). "One snap timer" shows the shared snap
+cooldown once, as a tag above the hotbar, instead of on every spell. A snap with its own cooldown stays on its slot.
+
+**Potions:** drinking takes 2 seconds (grey), then the cooldown starts. Pressing a slot key or clicking an
+inventory card during the drinking cancels it, with no cooldown.
+
+**Unknown snaps:** some snaps have no known cooldown and start no timer. You can tick "Assume a cooldown for
+snaps with no known value" and set the seconds; those timers are marked with `?` because they are guesses.
+
+**Demon Flip's** right click is always tracked, whatever the M2 setting says.
+
+**Optional timers:** dodge timers (dash, double jump), the perfect block timer and M2 timers (right click on
+weapons, moves and fists) are separate settings, off until you tick them in the app. They are not guaranteed to
+be accurate: they are guessed from key presses and clicks, so they can start when the game did nothing. Snap
+casts are always tracked.
+
+**Your own cooldowns:** leave `Your M1` and `M2/snap` blank to use the database, or type a number to override it.
+Do this for moves that show `snap ?`, such as Tenebris.
+
+**No hotbar, no tracking:** in menus and loading screens nothing is drawn and no cooldown starts. Timers already
+running keep counting and show again when the hotbar returns.
+
+**Box position:** the boxes follow the slots found on screen. The numbers under "Box position" only place the
+line-up outlines before the hotbar has been found.
+
+**Mana bar:** with a spell equipped, a frame goes over your mana bar with its casting ranges: light blue for a
+normal cast, dark blue for a snap cast. Where the two overlap, normal is on the left and snap on the right.
+
+**Reading the timers:** a bar drains over the slot as time runs out. Red is a cooldown, grey a move that is
+still starting up (Hyper Body, 1.5s), green an effect that is still running, amber an M2 cooldown, and blue
+stripes are a snap cooldown. Timers above the hotbar are small bars that empty from right to left.
+
+**Inventory:** while it is open, its cards are read and show the same timers. Clicking a card counts as equipping
+that item, and the enlarged card is taken to be the equipped one. Other clicks inside the inventory are ignored.
+The tracker does not open the inventory or click anything; only a macro you made does.
+
+## Macros
+
+Press **Macros...** in the app, tick **Enable macros**, make a macro, give it a key and switch to the game. A new
+macro starts as: open inventory, left click "Sigil Helmet", close inventory.
+
+| Step | Does |
+|---|---|
+| Open / Close inventory | Presses the inventory key, only if it is not already open or closed |
+| Left / Right click item | Waits for that item in the open inventory and clicks it |
+| Press hotbar key | 1 to 9, 0, - or = |
+| Press other key | A letter, Space, Tab, Shift or Ctrl |
+| Left / Right click in game | Clicks where the mouse was when the macro started |
+| Wait | Pauses for the given milliseconds |
+| Click Menu button | Finds the game's "Menu" button (top right) by reading it, and clicks it |
+
+**Menu on a key:** press **New menu macro**, then give it a key. Like every macro it needs the hotbar to be showing.
+
+- One key press runs the steps once. Nothing repeats by itself.
+- Item steps go as fast as the screen shows them: no fixed pause after the inventory opens. Just before clicking,
+  the card is looked at once more; if it has moved, the mouse follows it.
+- A name the app knows never clicks a different known item, however close the spelling (Ice Charge, Fire Charge).
+- The log (`diagnostics.log`) says how long each macro took.
+- It only runs with Roblox in front, the hotbar showing and chat closed. It stops if the game loses focus, an item
+  is not there, or you press Escape.
+- With Shiftlock on, it is switched off to reach a card and back on afterwards. The mouse goes back where it was.
+- Set **Inventory key** and **Shiftlock key** to what your game uses.
+- Keys, the middle button and the mouse side buttons can start macros.
+- The key also reaches the game unless **Block this key from the game** is ticked. It is only blocked while the
+  macro could run: in menus and chat it works as usual.
+- **Exact timing** drops the app's own pauses, so only your Wait steps count, like an AutoHotkey script.
+- Close any AutoHotkey script using the same keys, or both will act.
+- The inventory is not scrolled: the item has to be visible.
+- **Games can forbid macros and ban for them.** Check the rules before using this.
+
+Macros are saved in `%APPDATA%\RogueHelper\macros.json`. Earlier versions of the list are kept in
+`%APPDATA%\RogueHelper\macro-backups` (copy one over `macros.json` while the app is closed). Only one copy of
+the app can run at a time.
+
+## Auto clicker
+
+In the **Macros...** window, tick **Enable** under "Auto clicker". It has its own switch and works with macros off.
+
+- Hold the left mouse button and it clicks repeatedly until you let go. It starts after you have held for 200ms
+  (adjustable), so a normal click stays one click.
+- 1 to 100 clicks per second, 30 to begin with. The game may not register very high speeds.
+- Only while Roblox is in front and the mouse is over the game's picture. Any Roblox game.
+- Not on the open inventory (except with Shiftlock), so you can drag items.
+- Losing focus or pressing Escape stops it until you press the button again. "Auto click" shows in the bottom
+  right corner while it is clicking.
+- It waits while a macro is running.
+- The cooldown tracker sees its clicks as yours. Games can forbid auto clickers and ban for them.
+
+**Recordings:** the overlay shows when you record or share your whole screen, not when you capture only the
+Roblox window. The app reads the game through Windows Graphics Capture; if that fails, it copies the screen
+instead and hides the overlay from recordings.
+
+## Running
+
+In the **Macros...** window, under "Running". The helpers are off until you tick them and work with macros off.
+
+- **Double tap A, S or D to run that way.** While it runs you can change direction with WASD; letting go of all of
+  them stops. Letting go of W while running, with another direction held, carries on that way. Q (dash) and G end it.
+- **Keep running when you block:** press F while running and you block without losing the run.
+- **Keep running when you cast:** the same for a left click with a spell in hand (not on the hotbar or inventory).
+- **Also when walking:** the two above then act whenever W is held, and start a run.
+- **Switch off while climbing:** on to begin with. Climbing is guessed from Space twice and then the mana falling
+  slowly (about 6.5% a second); Space again, empty mana or a steady bar ends it.
+- **Double tap within:** how close two presses of A, S or D must be, 250ms to begin with.
+
+How: the game only runs forward, so W is held for you and the arrow keys steer. The method is the one in
+Super Gaian's tool. It starts only with the hotbar showing, and stops when Roblox loses focus, chat opens or you
+press Escape. Close any AutoHotkey script that does
+the same. Games can forbid this and ban for it.
+
+## Mana shield
+
+After a snap of Ignis or Snarvindur (right click or R) the app taps G and holds F for you. It is always on. The G tap
+and both times are set in the **Macros...** window. Nothing happens while a snap cooldown is running or while you hold
+F yourself. It presses keys for you; games can forbid that and ban for it.
+
+## Instances and health sharing
+
+Press **Instances and sharing...** in the app.
+
+**Instances:** every running Roblox is listed, with its place. Tick the ones to use; with none ticked, all are
+used. The tracker, macros and auto clicker only react to a ticked one. **Show** brings that window to the front.
+Ticks are not saved: they are for the Roblox running now.
+
+**Health sharing:** players with the app see each other's health, as small bars at the left of the game.
+
+1. Give a room code and your name. The server address is already filled in (change it to use your own server). One of you presses **New code** and sends it to
+   the others privately. A password is only needed if the server has one.
+2. Tick **Share my health** and press **Apply**.
+
+- **Whoever has your room code can see your group**, if they are in the same game server. Don't post it.
+- You see each other with the **same room code** in the **same game server**, in Gaia or Khei. The game server is
+  read from Roblox's log.
+- Health is read from the bar above your hotbar, in each observed Roblox window, even when another is in front.
+  A minimized window can't be read and shows as `?`.
+- Each observed instance counts as a player of its own (the second is named with a 2), so one PC with two Roblox
+  windows shows each the other.
+- Sent to the server: your name, health in percent and a scrambled room id. Only over https.
+- The password is kept in `config.json` as plain text. Use one made for this alone.
+- To set up a server, see [Server/README.md](Server/README.md).
+
+## CPU use
+
+The app's window shows how much of the processor RogueHelper itself uses, as a share of all cores like Task
+Manager: **now** (the last second), **average since start**, and **average in game** (only while the game is in
+front and being tracked). Looking at the window takes the game out of focus, so the last one is the figure for
+playing. Nothing is saved: it starts over with the app.
+
+## Project layout
+
+| Folder | What is in it |
+|---|---|
+| `Core/` | Moves, profiles, the move database and name matching |
+| `Core/Tracking/` | The cooldown rules. No Windows or UI code |
+| `Core/Movement/` | The rules for running in any direction and while blocking |
+| `Core/Performance/` | The processor use percentages |
+| `Data/` | `moves.json`, the move database |
+| `Fonts/` | Cinzel Bold and its license |
+| `Game/` | Which Rogue Lineage place and game server each Roblox is in |
+| `Server/` | The health sharing server, its own program for Linux |
+| `Shared/` | What the app and the server both use: messages, rooms, keys. No Windows or UI code |
+| `Sharing/` | The app's side of health sharing |
+| `Input/` | Keyboard and mouse hooks, what each input means, and sending input for macros |
+| `Macros/` | What a macro is and how it runs |
+| `Overlay/` | The see-through window: layout (`OverlayBoxes`), style (`OverlayTheme`), drawing |
+| `Platform/` | Windows API declarations and finding the Roblox window |
+| `Scanning/` | Screen capture, locating slots by their number tabs, OCR (once per slot picture) and assigning moves |
+| `Storage/` | Saved settings |
+| `UI/` | The settings window |
+| `Updates/` | How the downloaded exe updates itself |
+| `Launcher/` | The update check and start window behind `RogueHelper.cmd` (`tests\launcher.ps1` tests it) |
+| `tests/` | Tests, as their own project |
+
+**Tests:** `powershell -ExecutionPolicy Bypass -File test.ps1` runs the quick ones; add `all` for the screenshot
+tests too. Screenshots go in `tests/data/`, which is not in git, and tests missing theirs are skipped.
+After building, `Tests.exe bench <project folder>` times the repeated screen reading (it needs `tests/data/1.png`),
+and `Tests.exe macrotime <project folder>` times an inventory macro against a pretend game (`tests/data/5.webp`).
+
+## Releasing a new version
+
+Push a tag such as `v1.0.1`. The workflow in `.github` builds the exe with `release.ps1` and publishes it as a
+release; downloaded copies update to it the next time they start.
+
+## How the parts connect
+
+```
+InputHooks -> GameInput -> CooldownTracker -> OverlayBoxes -> OverlayWindow
+                                 ^
+                           MoveDatabase (Data/moves.json)
+
+Up to 60/s -> HotbarScanService: ScreenCapture -> SlotLocator -> SlotTextCache (OCR) -> HotbarAssigner -> Profile
+
+Every 0.4s -> HealthShare: HealthReader -> HealthBarFinder -> ShareClient -> Server (RoomBoard) -> AllyBoxes
+```
+
+`UI/MainWindow.xaml.cs` creates these and wires them together.
+
+## Adding or changing a move
+
+Edit `Data/moves.json`, then restart with `dotnet run`. Names must be unique.
+
+```json
+{ "name": "Pommel Strike", "cooldown": 15.5, "verified": true }
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | The name as the hotbar shows it |
+| `cooldown` | Left click cooldown in seconds |
+| `m2` | Right click cooldown |
+| `m2Always` | That cooldown is tracked even with M2 timers off |
+| `split` | M1 and M2 have separate timers (normally shared) |
+| `startup` | Seconds before the effect begins |
+| `cancelOnUnequip` | Putting it away during `startup` cancels it, with no cooldown (potions) |
+| `lasts` | Effect duration before the cooldown starts |
+| `verified` | `false` or missing shows "(unverified)" in the app |
+| `spell` | It is a spell |
+| `snap`, `snapCooldown` | Snap castable, and the shared cooldown it causes |
+| `snapSeparate` | This snap has its own cooldown |
+| `snapRuns`, `snapEndsOnRelease` | The snap keeps running until a left click, or until you let go |
+| `snapWaitsForEnter` | Cooldown starts on Enter, or after this many seconds |
+| `snapOrbs`, `orbDelay` | Orbs to send before cooling down, and the wait before the first |
+| `locksSnaps` | Left clicking it puts all snaps on cooldown |
+| `stanceMax`, `stanceLock`, `cooldownDelay` | Stance moves: longest duration, earliest exit, delay before cooldown |
+| `charge`, `chargeLasts` | A charge move and how long the charge stays |
+| `chargeCooldowns` | A move with one cooldown per charge |
+| `freesAxeM2` | Axes have no M2 cooldown while it lasts |
+| `group` | Moves with the same group share a left click cooldown |
+| `m2Lasts` | Right click effect duration before its cooldown starts |
+| `azureLasts`, `azureCooldown` | How long Azure stays on, and a move's cooldown while it is |
+| `toggleLock`, `m2NeedsToggle` | A state switched by left click, and an M2 that needs it |
+| `castMana`, `snapMana` | Mana percentages (lowest, highest) for a normal and a snap cast |
+| `khei` | Values that differ in Khei: `cooldown`, `snapCooldown`, `snapEndsOnRelease` |
+
+A completely new kind of rule goes in `Core/Tracking/`. A new charge also needs a diamond colour in
+`Overlay/OverlayBoxes.cs`.
+
+## Settings and files
+
+- Your settings are saved in `%APPDATA%\RogueHelper\config.json`.
+- A settings file that cannot be read is renamed to `config.json.broken-<date>`, not overwritten.
+- The current place is read from Roblox's logs in `%LOCALAPPDATA%\Roblox\logs`. This is not an official
+  interface; if it stops working, the app tracks in any Roblox game.
+
+## When something stops working
+
+`%APPDATA%\RogueHelper\diagnostics.log` records, whenever it changes, the game window's size, whether the
+hotbar is seen and where the overlay window is. It holds nothing from the game or about you.
+
+## Switches in the code
+
+`Game/RogueLineage.cs`: `KheiSpellCastCooldownEnabled` (off) turns on the shared spell cast cooldown in Khei,
+and `KheiSpellCastCooldown` sets its length.
+
+## Not done yet
+
+- Right clicking to turn the camera counts as a cast.
+- Many cooldowns are unconfirmed in game.
+- Turning a buff off early, or dying, does not shorten or reset timers (use F4).
+- Health reading has only been checked on pictures with a full bar.
+- The credits page.
+
+## Credits and licenses
+
+To be finished before sharing the app:
+
+- Cooldown values, rules, and the slot and number tab detection follow the
+  [Rogue Lineage Assist Tool](https://github.com/rtcsim244144-hash/Rogue-Lineage-Assist-Tool), MIT License,
+  Copyright (c) 2026 Super Gaian. The license text is in `THIRD-PARTY-LICENSES.md`. The running method is from it
+  too.
+- Some values come from [rogue_overlay](https://github.com/abrahampo1/rogue_overlay), which has no license
+  file. Ask its author before sharing.
+- Other values come from the Rogue Lineage fan wiki.
+- Cinzel font: SIL Open Font License, see `Fonts/Cinzel-OFL.txt`.

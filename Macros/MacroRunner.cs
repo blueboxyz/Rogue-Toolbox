@@ -1,0 +1,288 @@
+using System.Windows;
+
+namespace RogueHelper;
+
+/// <summary>What a macro needs to know about the game.</summary>
+public interface IMacroGame
+{
+    /// <summary>Roblox is in front, in a place the app works in, with its hotbar showing.</summary>
+    bool CanRun { get; }
+
+    bool InventoryOpen { get; }
+
+    /// <summary>Where an inventory card is on screen, or null while no card has that name.</summary>
+    Int32Rect? FindItem(string name);
+
+    /// <summary>There is a card here, whether or not it has been read.</summary>
+    bool CardAt(Point screen);
+
+    /// <summary>Goes up each time the inventory has been looked at again.</summary>
+    int InventoryLooks { get; }
+
+    /// <summary>Where the game's Menu button is on screen, or null when it can't be seen.</summary>
+    Task<Int32Rect?> FindMenuButtonAsync();
+
+    Int32Rect Area { get; }
+}
+
+/// <summary>The keyboard and mouse a macro uses.</summary>
+public interface IMacroInput
+{
+    Point Cursor { get; }
+    void MoveTo(Point screen);
+    Task PressKeyAsync(MacroKey key, int holdMs);
+    Task ClickAsync(bool right, int holdMs);
+}
+
+/// <summary>
+/// Runs one macro at a time, once through. It never repeats by itself, and stops as soon as the game is no
+/// longer in front, a step can't be done, or <see cref="Stop"/> is called.
+/// </summary>
+public class MacroRunner(IMacroGame game, IMacroInput input)
+{
+    private const int PatienceMs = 1500;   // for the inventory or a card to show up
+    private const int HoldMs = 25;         // long enough for the game to see a button go down
+    private const int PollMs = 4;          // how often something awaited on screen is asked about
+    private const int ExactKeyHoldMs = 30, ExactClickHoldMs = 0;
+    private CancellationTokenSource? _stop;
+
+    public MacroKey InventoryKey { get; set; } = new(MacroKeys.Backquote, false);
+    public MacroKey ShiftLockKey { get; set; } = new(MacroKeys.LeftShift, false);
+
+    /// <summary>The pause between steps, so the game has a frame to react.</summary>
+    public int StepDelayMs { get; set; } = 40;
+
+    public bool Running => _stop is not null;
+
+    public void Stop() => _stop?.Cancel();
+
+    private sealed class Failed(string reason) : Exception(reason);
+
+    /// <returns>A line saying how it went, or null when another macro is still running.</returns>
+    public async Task<string?> RunAsync(Macro macro)
+    {
+        if (Running) return null;
+        if (macro.Problem() is { } problem) return $"{macro.Name}: {problem}";
+        if (!game.CanRun) return null;
+
+        using var stop = _stop = new CancellationTokenSource();
+        var start = input.Cursor;
+        var unlocked = false;   // Shiftlock was switched off to reach a card, and must go back on
+        var moved = false;      // the mouse is only put back if the macro took it away
+        var keyHold = macro.ExactTiming ? ExactKeyHoldMs : HoldMs;
+        var clickHold = macro.ExactTiming ? ExactClickHoldMs : HoldMs;
+        try
+        {
+            for (var index = 0; index < macro.Steps.Count; index++)
+            {
+                var step = macro.Steps[index];
+                Check(stop.Token);
+                var value = step.Value.Trim();
+                switch (step.Action)
+                {
+                    case MacroAction.OpenInventory:
+                        await SetInventoryAsync(true, stop.Token);
+                        break;
+                    case MacroAction.CloseInventory:
+                        await SetInventoryAsync(false, stop.Token);
+                        break;
+                    case MacroAction.LeftClickItem:
+                    case MacroAction.RightClickItem:
+                        moved = true;
+                        unlocked |= await ClickItemAsync(value, step.Action == MacroAction.RightClickItem, stop.Token);
+                        break;
+                    case MacroAction.ClickMenu:
+                        var button = await FindMenuAsync(stop.Token);
+                        moved = true;
+                        unlocked |= await ClickAtAsync(button, false, stop.Token);
+                        // Even with exact timing: the mouse must not leave before the game has seen the click there.
+                        await Task.Delay(StepDelayMs, stop.Token);
+                        break;
+                    case MacroAction.PressSlot:
+                        await input.PressKeyAsync(new MacroKey(MacroKeys.Slot(value)!.Value, false), keyHold);
+                        break;
+                    case MacroAction.PressKey:
+                        await input.PressKeyAsync(new MacroKey(MacroKeys.Named(value)!.Value, false), keyHold);
+                        break;
+                    case MacroAction.LeftClick:
+                    case MacroAction.RightClick:
+                        // Only moved back, never nudged where it is: that could turn the camera.
+                        if (moved) input.MoveTo(start);
+                        await input.ClickAsync(step.Action == MacroAction.RightClick, clickHold);
+                        break;
+                    case MacroAction.Wait:
+                        await Task.Delay(int.Parse(value), stop.Token);
+                        break;
+                }
+                if (!macro.ExactTiming && !SeenToBeDone(macro.Steps, index)) await Task.Delay(StepDelayMs, stop.Token);
+            }
+            return $"{macro.Name}: done.";
+        }
+        catch (Failed failed)
+        {
+            return $"{macro.Name} stopped: {failed.Message}";
+        }
+        catch (OperationCanceledException)
+        {
+            return $"{macro.Name} stopped.";
+        }
+        finally
+        {
+            // Put things back, but never send anything to another window.
+            if (game.CanRun)
+            {
+                if (unlocked) await input.PressKeyAsync(ShiftLockKey, HoldMs);
+                if (moved) input.MoveTo(start);
+            }
+            _stop = null;
+        }
+    }
+
+    // The inventory steps wait until the screen shows they have happened, so they need no pause of their own
+    // when nothing follows, or when what follows looks for its card itself.
+    private static bool SeenToBeDone(List<MacroStep> steps, int index) => steps[index].Action switch
+    {
+        MacroAction.OpenInventory => index + 1 == steps.Count
+            || steps[index + 1].Action is MacroAction.LeftClickItem or MacroAction.RightClickItem,
+        MacroAction.CloseInventory => index + 1 == steps.Count,
+        _ => false,
+    };
+
+    private void Check(CancellationToken stop)
+    {
+        stop.ThrowIfCancellationRequested();
+        if (!game.CanRun) throw new Failed("the game is not in front any more.");
+    }
+
+    // The inventory key switches it, so only press it when the inventory is not already as wanted.
+    private async Task SetInventoryAsync(bool open, CancellationToken stop)
+    {
+        if (game.InventoryOpen == open) return;
+        // Watched from the moment the key goes down, not only once it is up again.
+        var press = input.PressKeyAsync(InventoryKey, HoldMs);
+        try
+        {
+            if (!await WaitForAsync(() => game.InventoryOpen == open, stop))
+                throw new Failed($"the inventory did not {(open ? "open" : "close")}. Check the inventory key.");
+        }
+        finally
+        {
+            await press;
+        }
+    }
+
+    /// <returns>True when Shiftlock had to be switched off.</returns>
+    private async Task<bool> ClickItemAsync(string name, bool right, CancellationToken stop)
+    {
+        if (!await WaitForAsync(() => game.FindItem(name) is not null, stop))
+            throw new Failed(game.InventoryOpen ? $"\"{name}\" is not in the inventory." : "the inventory is not open.");
+
+        var card = game.FindItem(name) ?? throw new Failed($"\"{name}\" went out of sight.");
+        return await ClickAtAsync(card, right, stop, name);
+    }
+
+    private async Task<Int32Rect> FindMenuAsync(CancellationToken stop)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            var button = await game.FindMenuButtonAsync();
+            Check(stop);
+            if (button is { } found) return found;
+            if (waited.ElapsedMilliseconds > PatienceMs) throw new Failed("the Menu button was not found.");
+            await Task.Delay(30, stop);
+        }
+    }
+
+    private static Point Middle(Int32Rect r) => new(r.X + r.Width / 2, r.Y + r.Height / 2);
+
+    /// <param name="item">The card meant, which is looked at once more before the click.</param>
+    /// <returns>True when Shiftlock had to be switched off.</returns>
+    private async Task<bool> ClickAtAsync(Int32Rect place, bool right, CancellationToken stop, string? item = null)
+    {
+        var target = Middle(place);
+        input.MoveTo(target);
+        var look = game.InventoryLooks;
+        await PauseAsync(StepDelayMs, stop, () => PulledToMiddle(target));
+
+        // With Shiftlock on, the game pulls the mouse straight back to the middle.
+        var unlocked = false;
+        if (PulledToMiddle(target))
+        {
+            Check(stop);
+            await input.PressKeyAsync(ShiftLockKey, HoldMs);
+            unlocked = true;
+            await PauseAsync(StepDelayMs, stop);
+            input.MoveTo(target);
+            look = game.InventoryLooks;
+            await PauseAsync(StepDelayMs, stop);
+        }
+
+        if (item is not null) await ConfirmAsync(item, place, look, stop);
+        Check(stop);
+        await input.ClickAsync(right, HoldMs);
+        return unlocked;
+    }
+
+    /// <summary>
+    /// Makes sure, in a picture taken since the mouse got there, that the card is still under it. Cards move
+    /// while the inventory is opening or being sorted: then the mouse follows, until one stays put.
+    /// </summary>
+    private async Task ConfirmAsync(string name, Int32Rect place, int look, CancellationToken stop)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var target = Middle(place);
+        var slack = Math.Max(3, place.Width / 10);
+        while (true)
+        {
+            Check(stop);
+            if (game.InventoryLooks != look)
+            {
+                look = game.InventoryLooks;
+                if (game.FindItem(name) is { } now && (Middle(now) - target).Length > slack)
+                {
+                    target = Middle(now);
+                    input.MoveTo(target);
+                    await PauseAsync(StepDelayMs, stop);
+                    look = game.InventoryLooks;
+                    continue;
+                }
+                // A card under the mouse lights up, and may not have been read again yet.
+                if (game.CardAt(target)) return;
+            }
+            if (waited.ElapsedMilliseconds > PatienceMs) throw new Failed($"\"{name}\" went out of sight.");
+            await PauseAsync(PollMs, stop);
+        }
+    }
+
+    /// <summary>Waits accurately, or until <paramref name="until"/> says there is no need to.</summary>
+    private static async Task PauseAsync(int milliseconds, CancellationToken stop, Func<bool>? until = null)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.ElapsedMilliseconds < milliseconds && until?.Invoke() != true)
+        {
+            await PreciseDelay.For(until is null ? milliseconds - (int)waited.ElapsedMilliseconds : PollMs);
+            stop.ThrowIfCancellationRequested();
+        }
+    }
+
+    private bool PulledToMiddle(Point target)
+    {
+        var area = game.Area;
+        var middle = new Point(area.X + area.Width / 2, area.Y + area.Height / 2);
+        var now = input.Cursor;
+        return (now - target).Length > 8 && (now - middle).Length <= Math.Max(24, area.Height / 27);
+    }
+
+    private async Task<bool> WaitForAsync(Func<bool> condition, CancellationToken stop)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (!condition())
+        {
+            Check(stop);
+            if (waited.ElapsedMilliseconds > PatienceMs) return false;
+            await PauseAsync(PollMs, stop);
+        }
+        return true;
+    }
+}

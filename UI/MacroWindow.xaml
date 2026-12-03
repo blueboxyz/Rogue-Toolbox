@@ -1,0 +1,99 @@
+<Window x:Class="RogueHelper.MacroWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RogueHelper macros" Width="760" Height="900" MinWidth="700" MinHeight="730"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="12">
+
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <CheckBox x:Name="EnabledBox" Content="Enable macros" FontWeight="Bold" Click="OptionChanged"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Opacity="0.7"
+                       Text="Macros press keys and click in the game for you, once per key press. Games can forbid this and ban for it: check the rules first. Your key also reaches the game unless you block it for that macro. Escape stops a running macro."/>
+        </StackPanel>
+
+        <TextBlock x:Name="Note" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap"/>
+
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <TextBlock Text="Inventory key" VerticalAlignment="Center"/>
+            <Button x:Name="InventoryKeyButton" MinWidth="70" Margin="6,0,16,0" Padding="8,2" Click="SetInventoryKey"/>
+            <TextBlock Text="Shiftlock key" VerticalAlignment="Center"/>
+            <Button x:Name="ShiftKeyButton" MinWidth="70" Margin="6,0,16,0" Padding="8,2" Click="SetShiftKey"/>
+            <TextBlock Text="Pause between steps (ms)" VerticalAlignment="Center"/>
+            <TextBox x:Name="DelayBox" Width="44" Margin="6,0,0,0" VerticalContentAlignment="Center" TextChanged="DelayChanged"/>
+        </WrapPanel>
+
+        <GroupBox DockPanel.Dock="Bottom" Header="Auto clicker" Margin="0,10,0,0" Padding="8">
+            <StackPanel>
+                <WrapPanel>
+                    <CheckBox x:Name="ClickerBox" Content="Enable" VerticalAlignment="Center" Margin="0,0,16,0" Click="ClickerChanged"/>
+                    <TextBlock Text="Clicks per second (1-100)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ClickerRateBox" Width="44" Margin="6,0,16,0" VerticalContentAlignment="Center" TextChanged="ClickerNumberChanged"/>
+                    <TextBlock Text="Starts after holding (ms)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="ClickerHoldBox" Width="44" Margin="6,0,0,0" VerticalContentAlignment="Center" TextChanged="ClickerNumberChanged"/>
+                </WrapPanel>
+                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7"
+                           Text="Hold the left mouse button in Roblox and it clicks repeatedly until you let go. A normal click stays one click. It does not run on the open inventory, so you can still drag items. The game may not register very high speeds."/>
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox DockPanel.Dock="Bottom" Header="Mana shield after snap Ignis and Snarvindur" Margin="0,10,0,0" Padding="8">
+            <WrapPanel>
+                <CheckBox x:Name="ShieldGBox" Content="Tap G before F" Margin="0,0,16,0" VerticalAlignment="Center" Click="ShieldGChanged"/>
+                <TextBlock Text="Shield after (ms)" VerticalAlignment="Center"/>
+                <TextBox x:Name="ShieldDelayBox" Width="44" Margin="6,0,16,0" TextChanged="ShieldTimeChanged"/>
+                <TextBlock Text="hold F for (ms)" VerticalAlignment="Center"/>
+                <TextBox x:Name="ShieldHoldBox" Width="44" Margin="6,0,0,0" TextChanged="ShieldTimeChanged"/>
+            </WrapPanel>
+        </GroupBox>
+
+        <GroupBox DockPanel.Dock="Bottom" Header="Running" Margin="0,10,0,0" Padding="8">
+            <StackPanel>
+                <CheckBox x:Name="RunDirectionsBox" Content="Double tap A, S or D to run that way" Click="RunningChanged"/>
+                <CheckBox x:Name="BlockRunBox" Content="Keep running when you block (F) while running" Margin="0,4,0,0" Click="RunningChanged"/>
+                <CheckBox x:Name="CastRunBox" Content="Keep running when you cast a spell (left click) while running" Margin="0,4,0,0" Click="RunningChanged"/>
+                <CheckBox x:Name="WhenWalkingBox" Content="Block and cast keep-running also when walking (any time W is held)" Margin="0,4,0,0" Click="RunningChanged"/>
+                <CheckBox x:Name="PauseClimbingBox" Content="Switch off by itself while climbing" Margin="0,4,0,0" Click="RunningChanged"/>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="Double tap within (ms, 80-600)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="DoubleTapBox" Width="44" Margin="6,0,0,0" VerticalContentAlignment="Center" TextChanged="DoubleTapChanged"/>
+                </StackPanel>
+                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7"
+                           Text="These press keys for you (W, the arrows, F and the mouse). Climbing is guessed from Space twice and the mana draining, so it can miss. Close any AutoHotkey script that does the same. Games can forbid this and ban for it."/>
+            </StackPanel>
+        </GroupBox>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="180"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <DockPanel>
+                <Button DockPanel.Dock="Bottom" Content="Delete macro" Margin="0,6,0,0" Click="DeleteMacro"/>
+                <Button DockPanel.Dock="Bottom" Content="New menu macro" Margin="0,6,0,0" Click="AddMenuMacro"/>
+                <Button DockPanel.Dock="Bottom" Content="New macro" Margin="0,6,0,0" Click="AddMacro"/>
+                <ListBox x:Name="MacroList" DisplayMemberPath="Name" SelectionChanged="MacroPicked"/>
+            </DockPanel>
+
+            <DockPanel x:Name="Editor" Grid.Column="2">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Name" VerticalAlignment="Center"/>
+                    <TextBox x:Name="NameBox" Width="170" Margin="6,0,16,0" VerticalContentAlignment="Center" LostFocus="NameChanged"/>
+                    <TextBlock Text="Key" VerticalAlignment="Center"/>
+                    <Button x:Name="KeyButton" MinWidth="80" Margin="6,0,16,0" Padding="8,2" Click="SetMacroKey"/>
+                    <CheckBox x:Name="MacroOnBox" Content="On" VerticalAlignment="Center" Click="MacroOnChanged"/>
+                </StackPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <CheckBox x:Name="BlockKeyBox" Content="Block this key from the game" Margin="0,0,16,0" Click="MacroOptionChanged"/>
+                    <CheckBox x:Name="ExactBox" Content="Exact timing (only the waits listed)" Click="MacroOptionChanged"/>
+                </WrapPanel>
+                <TextBlock x:Name="ProblemText" DockPanel.Dock="Bottom" Margin="0,6,0,0" Foreground="Firebrick" TextWrapping="Wrap"/>
+                <Button DockPanel.Dock="Bottom" Content="Add step" Margin="0,6,0,0" Click="AddStep"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="StepPanel"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

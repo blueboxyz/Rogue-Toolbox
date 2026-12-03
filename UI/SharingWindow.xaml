@@ -1,0 +1,40 @@
+<Window x:Class="RogueHelper.SharingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Instances and sharing" Width="520" SizeToContent="Height" ResizeMode="NoResize">
+    <StackPanel Margin="12">
+        <TextBlock Text="Roblox instances to observe" FontWeight="Bold"/>
+        <TextBlock Text="Tick the ones to use. With none ticked, all of them are used." Opacity="0.7" Margin="0,2,0,4"/>
+        <StackPanel x:Name="InstancePanel"/>
+
+        <TextBlock Text="Health sharing" FontWeight="Bold" Margin="0,14,0,4"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Server address" VerticalAlignment="Center"/>
+            <TextBox x:Name="ServerBox" Grid.Column="1" Margin="0,2"/>
+            <TextBlock Grid.Row="1" Text="Password" VerticalAlignment="Center" ToolTip="Only if the server has one"/>
+            <PasswordBox x:Name="PasswordInput" Grid.Row="1" Grid.Column="1" Margin="0,2"/>
+            <TextBlock Grid.Row="2" Text="Room code" VerticalAlignment="Center"/>
+            <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,2">
+                <Button DockPanel.Dock="Right" Content="New code" Padding="10,0" Margin="6,0,0,0" Click="NewCode"/>
+                <TextBox x:Name="CodeBox"/>
+            </DockPanel>
+            <TextBlock Grid.Row="3" Text="Your name" VerticalAlignment="Center"/>
+            <TextBox x:Name="NameBox" Grid.Row="3" Grid.Column="1" Margin="0,2" MaxLength="24"/>
+        </Grid>
+        <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,4,0,0"
+                   Text="You see each other with the same room code in the same game server. Make a new code and send it to your friends privately: whoever has it can see your group. Leave the password empty unless the server has one (it is saved on this PC as plain text). Your name, health in percent and a scrambled room id are all that is sent."/>
+        <CheckBox x:Name="EnabledBox" Content="Share my health" Margin="0,8,0,0"/>
+        <Button Content="Apply" Padding="14,2" Margin="0,8,0,0" HorizontalAlignment="Left" Click="Apply"/>
+        <TextBlock x:Name="StatusText" Margin="0,8,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</Window>
