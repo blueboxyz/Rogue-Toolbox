@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.7
 
 ### Renamed
 - RogueHelper is now Rogue Toolbox. Your settings and macros are copied to `%APPDATA%\RogueToolbox` at the first
@@ -13,7 +13,7 @@
 - Dark mode, switched under the page list.
 - A "Changes" page listing what each version changed.
 - An optional key that switches the auto clicker on and off.
-- "Auto menu" on Combat helpers. A macro that only clicked Menu is moved there, and "New menu macro" is gone.
+- "Auto menu" on Combat helpers. A macro that only clicked Menu is moved there with its key, and "New menu macro" is gone.
 - A "Class and race" page with a switch for each, saved per profile: dodge counters for Fischeran and Dzin, mana
   dashes for Dragon Sage and Faceless, Bloodline, and more. Whisperer's double jump is switched on there now.
 - Galvanize and Flood now cool down for 6000 s, with the time they last.
