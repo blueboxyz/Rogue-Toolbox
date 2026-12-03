@@ -89,6 +89,27 @@ static class RunTests
         Key("f-"); Key("w-");
         run.SpellReady = run.WhenWalking = false;
 
+        // Movestacking: attacks keep the run
+        run.CastRun = false;
+        run.MoveStack = true;
+        Key("w+"); Key("w-", 50); Key("w+", 100);
+        Check("a forward run is known", run.Running);
+        Is("a click that is not an attack is a plain click", Key("click+") + Key("click-"), "");
+        run.AttackReady = true;
+        Is("attacking while running keeps running", Key("click+"), "x w- w+ w- click+ w+");
+        Is("and the button is let go for you", Key("click-"), "x click-");
+        Key("w-");
+        Check("not running after letting go of W", !run.Running);
+        Key("w+");
+        Is("walking: an attack is a plain click", Key("click+") + Key("click-"), "");
+        Key("w-");
+        run.MoveStack = false;
+        Key("w+"); Key("w-", 50); Key("w+", 100);
+        Is("movestacking off: a plain click", Key("click+") + Key("click-"), "");
+        Key("w-");
+        run.AttackReady = false;
+        run.CastRun = true;
+
         run.DoubleTapMs = 400;
         Key("a+"); Key("a-", 50);
         Is("a longer double tap time accepts a slower tap", Key("a+", 300), "w+ w- w+ up+ up-");

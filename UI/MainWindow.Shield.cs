@@ -13,5 +13,5 @@ public partial class MainWindow
 
     /// <summary>Asked before the tracker hears of a right click: is it a snap that gets a shield?</summary>
     private bool SnapsWithShield() =>
-        ManaShield.After(_tracker.EquippedInfo(Current)) && _tracker.SnapReady(Current, _clock.Elapsed);
+        _macros.Shield.Enabled && ManaShield.After(_tracker.EquippedInfo(Current)) && _tracker.SnapReady(Current, _clock.Elapsed);
 }

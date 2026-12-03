@@ -19,7 +19,7 @@ internal sealed class RunControls : IDisposable
 
     private readonly RunAssist _assist = new();
     private readonly InputSender _sender;
-    private readonly Func<bool> _mayStart, _mayRun, _spellReady;
+    private readonly Func<bool> _mayStart, _mayRun, _spellReady, _attackReady;
     private readonly ClimbWatcher _climb;
     private bool _spaceDown;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -28,10 +28,12 @@ internal sealed class RunControls : IDisposable
     private int _pending;
 
     /// <param name="spellReady">A left click now would cast the spell in hand.</param>
+    /// <param name="attackReady">A left click now would attack: no spell in hand.</param>
     public RunControls(InputSender sender, RunSettings settings, Func<bool> mayStart, Func<bool> mayRun,
-        Func<bool> spellReady, ClimbWatcher climb)
+        Func<bool> spellReady, Func<bool> attackReady, ClimbWatcher climb)
     {
-        (_sender, _mayStart, _mayRun, _spellReady, _climb) = (sender, mayStart, mayRun, spellReady, climb);
+        (_sender, _mayStart, _mayRun, _spellReady, _attackReady, _climb) =
+            (sender, mayStart, mayRun, spellReady, attackReady, climb);
         Settings = settings;
         _worker = new Thread(Work) { IsBackground = true, Name = "run keys" };
         _worker.Start();
@@ -39,7 +41,12 @@ internal sealed class RunControls : IDisposable
 
     public RunSettings Settings { get; }
 
-    private bool On => Settings.Directions || Settings.BlockRun || Settings.CastRun;
+    private bool On => Settings.Directions || Settings.BlockRun || Settings.CastRun || Settings.MoveStack;
+
+    /// <summary>Running, as far as can be told: only followed while one of the running helpers is on.</summary>
+    public bool Running => _assist.Running;
+
+    public bool Holding(RunKey key) => _assist.Holding(key);
 
     private bool Climbing => Settings.PauseClimbing && _climb.Detector.Climbing;
 
@@ -68,6 +75,8 @@ internal sealed class RunControls : IDisposable
         _assist.Directions = Settings.Directions;
         _assist.BlockRun = Settings.BlockRun;
         _assist.CastRun = Settings.CastRun;
+        _assist.MoveStack = Settings.MoveStack;
+        _assist.AttackReady = key == RunKey.Click && down && Settings.MoveStack && _attackReady();
         _assist.WhenWalking = Settings.WhenWalking;
         _assist.DoubleTapMs = Settings.DoubleTapMs;
         _assist.SpellReady = key == RunKey.Click && down && Settings.CastRun && _spellReady();

@@ -32,6 +32,8 @@ public interface IMacroInput
     void MoveTo(Point screen);
     Task PressKeyAsync(MacroKey key, int holdMs);
     Task ClickAsync(bool right, int holdMs);
+    /// <summary>While held, your own mouse movement is not let through.</summary>
+    void HoldMouse(bool hold);
 }
 
 /// <summary>
@@ -40,6 +42,7 @@ public interface IMacroInput
 /// </summary>
 public class MacroRunner(IMacroGame game, IMacroInput input)
 {
+    private const int SettleMs = 20;       // for the game to see where the mouse got to: a frame and a bit
     private const int PatienceMs = 1500;   // for the inventory or a card to show up
     private const int HoldMs = 25;         // long enough for the game to see a button go down
     private const int PollMs = 4;          // how often something awaited on screen is asked about
@@ -77,6 +80,9 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
             {
                 var step = macro.Steps[index];
                 Check(stop.Token);
+                // Held from the start while a card or button is still to be clicked, so that your own movement
+                // can't make it press something else. Not during the macro's own waits.
+                input.HoldMouse(step.Action != MacroAction.Wait && AimsLater(macro.Steps, index));
                 var value = step.Value.Trim();
                 switch (step.Action)
                 {
@@ -134,9 +140,14 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                 if (unlocked) await input.PressKeyAsync(ShiftLockKey, HoldMs);
                 if (moved) input.MoveTo(start);
             }
+            input.HoldMouse(false);
             _stop = null;
         }
     }
+
+    // From this step on, something is still to be clicked in a particular place.
+    private static bool AimsLater(List<MacroStep> steps, int index) => steps.Skip(index).Any(s =>
+        s.Action is MacroAction.LeftClickItem or MacroAction.RightClickItem or MacroAction.ClickMenu);
 
     // The inventory steps wait until the screen shows they have happened, so they need no pause of their own
     // when nothing follows, or when what follows looks for its card itself.
@@ -203,7 +214,8 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
         var target = Middle(place);
         input.MoveTo(target);
         var look = game.InventoryLooks;
-        await PauseAsync(StepDelayMs, stop, () => PulledToMiddle(target));
+        var settle = Math.Min(StepDelayMs, SettleMs);
+        await PauseAsync(settle, stop, () => PulledToMiddle(target));
 
         // With Shiftlock on, the game pulls the mouse straight back to the middle.
         var unlocked = false;
@@ -215,7 +227,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
             await PauseAsync(StepDelayMs, stop);
             input.MoveTo(target);
             look = game.InventoryLooks;
-            await PauseAsync(StepDelayMs, stop);
+            await PauseAsync(settle, stop);
         }
 
         if (item is not null) await ConfirmAsync(item, place, look, stop);
@@ -243,7 +255,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                 {
                     target = Middle(now);
                     input.MoveTo(target);
-                    await PauseAsync(StepDelayMs, stop);
+                    await PauseAsync(Math.Min(StepDelayMs, SettleMs), stop);
                     look = game.InventoryLooks;
                     continue;
                 }

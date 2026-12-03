@@ -116,6 +116,8 @@ macro starts as: open inventory, left click "Sigil Helmet", close inventory.
 - Item steps go as fast as the screen shows them: no fixed pause after the inventory opens. Just before clicking,
   the card is looked at once more; if it has moved, the mouse follows it.
 - A name the app knows never clicks a different known item, however close the spelling (Ice Charge, Fire Charge).
+- While a macro still has a card or the Menu button to click, your own mouse movement is ignored, so it can't be
+  pushed onto something else. Never for more than 3 seconds, and Escape lets go at once. Clicks and keys are not held.
 - The log (`diagnostics.log`) says how long each macro took.
 - It only runs with Roblox in front, the hotbar showing and chat closed. It stops if the game loses focus, an item
   is not there, or you press Escape.
@@ -159,7 +161,11 @@ In the **Macros...** window, under "Running". The helpers are off until you tick
   them stops. Letting go of W while running, with another direction held, carries on that way. Q (dash) and G end it.
 - **Keep running when you block:** press F while running and you block without losing the run.
 - **Keep running when you cast:** the same for a left click with a spell in hand (not on the hotbar or inventory).
-- **Also when walking:** the two above then act whenever W is held, and start a run.
+- **Keep running when you attack (movestacking):** the same for a left click with no spell in hand.
+- **Also when walking:** the three above then act whenever W is held, and start a run.
+- **Tap G between M1s** (dsage, druid, necro): from an attack until 0.6 s after your last one, G is tapped over and
+  over, every 100 ms to begin with. It waits while you run, block or hold G yourself, since G would end that (running
+  is only noticed while one of the helpers above is on).
 - **Switch off while climbing:** on to begin with. Climbing is guessed from Space twice and then the mana falling
   slowly (about 6.5% a second); Space again, empty mana or a steady bar ends it.
 - **Double tap within:** how close two presses of A, S or D must be, 250ms to begin with.
@@ -171,8 +177,8 @@ the same. Games can forbid this and ban for it.
 
 ## Mana shield
 
-After a snap of Ignis or Snarvindur (right click or R) the app taps G and holds F for you. It is always on. The G tap
-and both times are set in the **Macros...** window. Nothing happens while a snap cooldown is running or while you hold
+After a snap of Ignis or Snarvindur (right click or R) the app taps G and holds F for you. It is on to begin with. The G tap
+and both times are set in the **Macros...** window, where it can also be switched off. Nothing happens while a snap cooldown is running or while you hold
 F yourself. It presses keys for you; games can forbid that and ban for it.
 
 ## Instances and health sharing

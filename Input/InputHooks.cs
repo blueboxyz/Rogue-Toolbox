@@ -92,10 +92,19 @@ internal sealed class InputHooks : IDisposable
     {
         var message = (int)wParam;
         const uint Injected = 0x1;
+        const int MouseMove = 0x200;
+        if (code >= 0 && message == MouseMove && InputSender.MouseHeld
+            && Marshal.PtrToStructure<MouseData>(lParam) is var moving && moving.Extra != InputSender.Mark
+            && (moving.Flags & Injected) == 0)
+            return 1;
         if (code >= 0 && message is LeftDown or LeftUp && InterceptLeft is not null
             && Marshal.PtrToStructure<MouseData>(lParam) is var left && left.Extra != InputSender.Mark && (left.Flags & Injected) == 0
             && InterceptLeft(message == LeftDown))
+        {
+            // Kept from the game, but your finger still did it: the auto clicker and G tapping go by that.
+            _dispatcher.BeginInvoke(() => OwnLeftButton?.Invoke(message == LeftDown));
             return 1;
+        }
         if (code >= 0 && message is MiddleDown or MiddleUp or SideDown or SideUp)
         {
             var data = Marshal.PtrToStructure<MouseData>(lParam);

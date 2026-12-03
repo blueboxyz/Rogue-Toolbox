@@ -42,8 +42,13 @@ class Fake : IMacroGame, IMacroInput
         if (StopAfterKey) Runner!.Stop();
         return Task.CompletedTask;
     }
+    public bool Held;
+    /// <summary>Whether the mouse was held at each click.</summary>
+    public List<bool> HeldAtClick = [];
+    public void HoldMouse(bool hold) => Held = hold;
     public Task ClickAsync(bool right, int holdMs)
     {
+        HeldAtClick.Add(Held);
         _log.Add(right ? "right" : "left");
         return Task.CompletedTask;
     }

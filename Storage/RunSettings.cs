@@ -12,6 +12,13 @@ public class RunSettings
     /// <summary>Casting a spell while running doesn't stop the run.</summary>
     public bool CastRun { get; set; }
 
+    /// <summary>Attacking (M1) while running doesn't stop the run: movestacking.</summary>
+    public bool MoveStack { get; set; }
+
+    /// <summary>Tap G again and again between your M1s, this often.</summary>
+    public bool ChargeSpam { get; set; }
+    public int ChargeEveryMs { get; set; } = 100;
+
     /// <summary>Block and cast runs happen whenever W is held, even when only walking.</summary>
     public bool WhenWalking { get; set; }
 

@@ -35,6 +35,9 @@ public class RunAssist
     /// <summary>Casting while running keeps you running.</summary>
     public bool CastRun { get; set; }
 
+    /// <summary>Attacking with M1 while running keeps you running.</summary>
+    public bool MoveStack { get; set; }
+
     /// <summary>Block and cast runs whenever W is held, running or not.</summary>
     public bool WhenWalking { get; set; }
 
@@ -42,6 +45,14 @@ public class RunAssist
 
     /// <summary>A left click now would cast a held spell.</summary>
     public bool SpellReady { get; set; }
+
+    /// <summary>A left click now would attack: in the game, with no spell in hand.</summary>
+    public bool AttackReady { get; set; }
+
+    /// <summary>Running, forward or steered, as far as can be told from your keys.</summary>
+    public bool Running => _steered || (_forward && _held.Contains(RunKey.W));
+
+    public bool Holding(RunKey key) => _held.Contains(key);
 
     /// <summary>A run is being steered with the arrows.</summary>
     public bool Steering => _steered;
@@ -108,7 +119,7 @@ public class RunAssist
                     Steer();
                     return true;
                 case RunKey.F when BlockRun:
-                case RunKey.Click when CastRun && SpellReady:
+                case RunKey.Click when (CastRun && SpellReady) || (MoveStack && AttackReady):
                     Interrupt(key);
                     return true;
                 case RunKey.Q or RunKey.G:   // a dash, or charging mana, ends the run
@@ -140,7 +151,7 @@ public class RunAssist
                 StartRun();
                 return false;   // A and D themselves go to the game as they are
             case RunKey.F when BlockRun && mayStart && forwards:
-            case RunKey.Click when CastRun && SpellReady && mayStart && forwards:
+            case RunKey.Click when ((CastRun && SpellReady) || (MoveStack && AttackReady)) && mayStart && forwards:
                 Interrupt(key);
                 return true;
             default:

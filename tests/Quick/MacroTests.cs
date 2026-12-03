@@ -25,6 +25,7 @@ async Task<(Fake fake, string? outcome)> Run(Macro macro, Action<Fake>? arrange 
 var (f, o) = await Run(Helmet());
 Check("open, click the helmet, close, mouse back", f.Log == "key41 move125,225 left key41 move900,100", f.Log + " | " + o);
 Check("says done", o == "t: done.", o ?? "null");
+Check("your mouse is held for the item click, and let go after", f.HeldAtClick is [true] && !f.Held);
 
 (f, o) = await Run(Helmet(), x => x.InventoryOpen = true);
 Check("inventory already open: not toggled shut first", f.Log == "move125,225 left key41 move900,100", f.Log);
@@ -50,6 +51,9 @@ Check("focus lost midway: nothing more is sent", f.Log == "key41" && o!.Contains
 
 (f, o) = await Run(Helmet(), x => x.StopAfterKey = true);
 Check("Escape stops it", !f.Log.Contains("left") && o == "t stopped.", f.Log + " | " + o);
+Check("and lets go of the mouse", !f.Held);
+(f, o) = await Run(Fetch(S(MacroAction.LeftClick), S(MacroAction.PressSlot, "1")));
+Check("nothing to aim at: the mouse is never held", f.HeldAtClick is [false] && !f.Held);
 
 (f, o) = await Run(Helmet(), x => x.CardX = [100, 300]);
 Check("card moved after the mouse got there: follows it, then clicks", f.Log == "key41 move125,225 move325,225 left key41 move900,100", f.Log + " | " + o);

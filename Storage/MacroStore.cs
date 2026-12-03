@@ -57,6 +57,7 @@ public class MacroStore
         store.Shield ??= new ShieldSettings();
         store.Shield.DelayMs = Math.Clamp(store.Shield.DelayMs, 0, 2000);
         store.Shield.HoldMs = Math.Clamp(store.Shield.HoldMs, 50, 3000);
+        store.Running.ChargeEveryMs = Math.Clamp(store.Running.ChargeEveryMs, 40, 1000);
         store.Running.DoubleTapMs = Math.Clamp(store.Running.DoubleTapMs, 80, 600);
         store.Clicker.ClicksPerSecond = Math.Clamp(store.Clicker.ClicksPerSecond, ClickerSettings.Slowest, ClickerSettings.Fastest);
         store.Clicker.HoldMs = Math.Clamp(store.Clicker.HoldMs, 0, ClickerSettings.LongestHold);

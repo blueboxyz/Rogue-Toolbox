@@ -3,6 +3,9 @@ namespace RogueHelper;
 /// <summary>How the mana shield after a snap is raised.</summary>
 public class ShieldSettings
 {
+    /// <summary>Raise the shield at all.</summary>
+    public bool Enabled { get; set; } = true;
+
     /// <summary>Tap G just before F, as Super Gaian's tool does.</summary>
     public bool TapG { get; set; } = true;
 

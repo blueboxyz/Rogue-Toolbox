@@ -29,6 +29,13 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
     private TimeSpan _seenAt;
     private List<ItemCard> _cards = [];
     private int _hits, _misses;
+    private TimeSpan _missedAt, _glanceUntil;
+
+    /// <summary>How long it has to be out of sight to count as closed: an odd frame or two must not.</summary>
+    private static readonly TimeSpan GoneFor = TimeSpan.FromMilliseconds(80);
+
+    /// <summary>You pressed the inventory key: look closely for a moment, so the timers leave with it.</summary>
+    public void Glance(TimeSpan now) => _glanceUntil = now + TimeSpan.FromMilliseconds(600);
 
     // Matching 30 cards against the whole database is too slow to redo on every look.
     private readonly Dictionary<string, Move?> _matches = [];
@@ -60,7 +67,9 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
     /// <returns>True when moves were added to the profile.</returns>
     public async Task<bool> RefreshAsync(Profile profile, double scale, TimeSpan now)
     {
-        if (_looking || !(Hurry ? _quickLooks : _looks).IsDue(now)) return false;
+        // Also closely once it has been missed: closing should not take several slow looks.
+        var glancing = now < _glanceUntil;
+        if (_looking || !(Hurry || glancing || (_misses > 0 && _cards.Count > 0) ? _quickLooks : _looks).IsDue(now)) return false;
         _looking = true;
         try
         {
@@ -81,7 +90,9 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
             if (found.Count == 0)
             {
                 _hits = 0;
-                if (++_misses >= (Hurry ? 2 : 3)) _cards = [];
+                if (_misses++ == 0) _missedAt = now;
+                var soon = Hurry || glancing;
+                if (_misses >= (soon ? 2 : 3) && (soon || now - _missedAt >= GoneFor)) _cards = [];
                 return false;
             }
             _misses = 0;

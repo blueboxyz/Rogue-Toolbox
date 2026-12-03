@@ -112,6 +112,8 @@ static class MacroTiming
             return Task.Delay(holdMs);   // as InputSender holds it
         }
 
+        public void HoldMouse(bool hold) { }
+
         public Task ClickAsync(bool right, int holdMs)
         {
             if (CardClickAt == 0) CardClickAt = Clock.Elapsed.TotalMilliseconds;

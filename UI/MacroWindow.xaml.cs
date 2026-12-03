@@ -35,7 +35,11 @@ public partial class MacroWindow : Window
         CastRunBox.IsChecked = store.Running.CastRun;
         WhenWalkingBox.IsChecked = store.Running.WhenWalking;
         PauseClimbingBox.IsChecked = store.Running.PauseClimbing;
+        MoveStackBox.IsChecked = store.Running.MoveStack;
+        ChargeSpamBox.IsChecked = store.Running.ChargeSpam;
+        ChargeEveryBox.Text = store.Running.ChargeEveryMs.ToString();
         DoubleTapBox.Text = store.Running.DoubleTapMs.ToString();
+        ShieldBox.IsChecked = store.Shield.Enabled;
         ShieldGBox.IsChecked = store.Shield.TapG;
         ShieldDelayBox.Text = store.Shield.DelayMs.ToString();
         ShieldHoldBox.Text = store.Shield.HoldMs.ToString();
@@ -102,6 +106,15 @@ public partial class MacroWindow : Window
         _store.Running.CastRun = CastRunBox.IsChecked == true;
         _store.Running.WhenWalking = WhenWalkingBox.IsChecked == true;
         _store.Running.PauseClimbing = PauseClimbingBox.IsChecked == true;
+        _store.Running.MoveStack = MoveStackBox.IsChecked == true;
+        _store.Running.ChargeSpam = ChargeSpamBox.IsChecked == true;
+        Save();
+    }
+
+    private void ChargeEveryChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_showing || !int.TryParse(ChargeEveryBox.Text, out var ms) || ms is < 40 or > 1000) return;
+        _store.Running.ChargeEveryMs = ms;
         Save();
     }
 
@@ -113,8 +126,9 @@ public partial class MacroWindow : Window
         Save();
     }
 
-    private void ShieldGChanged(object sender, RoutedEventArgs e)
+    private void ShieldChanged(object sender, RoutedEventArgs e)
     {
+        _store.Shield.Enabled = ShieldBox.IsChecked == true;
         _store.Shield.TapG = ShieldGBox.IsChecked == true;
         Save();
     }

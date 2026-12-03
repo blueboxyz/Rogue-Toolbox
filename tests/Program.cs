@@ -20,6 +20,7 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
     ("sharing", 30, SharingTests.Run),
     ("running", 20, Sync(RunTests.Run)),
     ("mana shield", 20, ShieldTests.Run),
+    ("g tapping", 20, ChargeTests.Run),
     ("update", 30, UpdateTests.Run),
     ("macros", 30, MacroTests.Run),
     ("auto clicker", 40, ClickerTests.Run),

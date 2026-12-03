@@ -33,6 +33,16 @@ internal sealed class InputSender : IMacroInput, IClickInput
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
 
+    // Never for longer than this, whatever happens to the macro: a mouse that stays stuck is far worse.
+    private const int LongestHoldMs = 3000;
+    private static long _mouseHeldUntil;
+
+    /// <summary>Asked by the mouse hook: your own movement is to be dropped just now.</summary>
+    public static bool MouseHeld => Environment.TickCount64 < Interlocked.Read(ref _mouseHeldUntil);
+
+    public void HoldMouse(bool hold) =>
+        Interlocked.Exchange(ref _mouseHeldUntil, hold ? Environment.TickCount64 + LongestHoldMs : 0);
+
     public Point Cursor => Native.GetCursorPos(out var at) ? new Point(at.X, at.Y) : default;
 
     public void MoveTo(Point screen)

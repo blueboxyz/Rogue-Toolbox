@@ -1,7 +1,7 @@
 <Window x:Class="RogueHelper.MacroWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RogueHelper macros" Width="760" Height="900" MinWidth="700" MinHeight="730"
+        Title="RogueHelper macros" Width="760" Height="950" MinWidth="700" MinHeight="780"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="12">
 
@@ -38,7 +38,8 @@
 
         <GroupBox DockPanel.Dock="Bottom" Header="Mana shield after snap Ignis and Snarvindur" Margin="0,10,0,0" Padding="8">
             <WrapPanel>
-                <CheckBox x:Name="ShieldGBox" Content="Tap G before F" Margin="0,0,16,0" VerticalAlignment="Center" Click="ShieldGChanged"/>
+                <CheckBox x:Name="ShieldBox" Content="Raise it" Margin="0,0,16,0" VerticalAlignment="Center" Click="ShieldChanged"/>
+                <CheckBox x:Name="ShieldGBox" Content="Tap G before F" Margin="0,0,16,0" VerticalAlignment="Center" Click="ShieldChanged"/>
                 <TextBlock Text="Shield after (ms)" VerticalAlignment="Center"/>
                 <TextBox x:Name="ShieldDelayBox" Width="44" Margin="6,0,16,0" TextChanged="ShieldTimeChanged"/>
                 <TextBlock Text="hold F for (ms)" VerticalAlignment="Center"/>
@@ -51,14 +52,19 @@
                 <CheckBox x:Name="RunDirectionsBox" Content="Double tap A, S or D to run that way" Click="RunningChanged"/>
                 <CheckBox x:Name="BlockRunBox" Content="Keep running when you block (F) while running" Margin="0,4,0,0" Click="RunningChanged"/>
                 <CheckBox x:Name="CastRunBox" Content="Keep running when you cast a spell (left click) while running" Margin="0,4,0,0" Click="RunningChanged"/>
-                <CheckBox x:Name="WhenWalkingBox" Content="Block and cast keep-running also when walking (any time W is held)" Margin="0,4,0,0" Click="RunningChanged"/>
+                <CheckBox x:Name="MoveStackBox" Content="Keep running when you attack (M1) while running: movestacking" Margin="0,4,0,0" Click="RunningChanged"/>
+                <CheckBox x:Name="WhenWalkingBox" Content="Block, cast and attack keep-running also when walking (any time W is held)" Margin="0,4,0,0" Click="RunningChanged"/>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <CheckBox x:Name="ChargeSpamBox" Content="Tap G between M1s (dsage, druid, necro), every (ms)" VerticalAlignment="Center" Click="RunningChanged"/>
+                    <TextBox x:Name="ChargeEveryBox" Width="44" Margin="6,0,0,0" VerticalContentAlignment="Center" TextChanged="ChargeEveryChanged"/>
+                </StackPanel>
                 <CheckBox x:Name="PauseClimbingBox" Content="Switch off by itself while climbing" Margin="0,4,0,0" Click="RunningChanged"/>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <TextBlock Text="Double tap within (ms, 80-600)" VerticalAlignment="Center"/>
                     <TextBox x:Name="DoubleTapBox" Width="44" Margin="6,0,0,0" VerticalContentAlignment="Center" TextChanged="DoubleTapChanged"/>
                 </StackPanel>
                 <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7"
-                           Text="These press keys for you (W, the arrows, F and the mouse). Climbing is guessed from Space twice and the mana draining, so it can miss. Close any AutoHotkey script that does the same. Games can forbid this and ban for it."/>
+                           Text="These press keys for you (W, the arrows, F, G and the mouse). Climbing is guessed from Space twice and the mana draining, so it can miss. Close any AutoHotkey script that does the same. Games can forbid this and ban for it."/>
             </StackPanel>
         </GroupBox>
 

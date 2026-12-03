@@ -10,6 +10,7 @@ public partial class MainWindow
     private MacroWindow? _macroWindow;
     private AutoClicker _clicker = null!;
     private RunControls _running = null!;
+    private ChargeTapper _charging = null!;
     private volatile bool _overInventory;
 
     private void SetUpMacros()
@@ -31,7 +32,13 @@ public partial class MainWindow
         _running = new RunControls(sender, _macros.Running,
             () => _scanner.HotbarVisible,
             () => GameWindow.IsFocused() && Listening && !_input.TypingInChat,
-            SpellReady, new ClimbWatcher(_gameCapture, () => _mana.Bar));
+            SpellReady, AttackReady, new ClimbWatcher(_gameCapture, () => _mana.Bar));
+        // G would end a run, and letting go of it would cut short a charge or a block of your own.
+        _charging = new ChargeTapper(_macros.Running,
+            () => GameWindow.IsFocused() && Listening && !_input.TypingInChat && HotbarShowing && !_runner.Running
+                  && !_input.Blocking && !_running.Running && !_running.Holding(RunKey.G)
+                  && _tracker.EquippedInfo(Current) is not { Spell: true },
+            down => sender.Key(0x22, false, down));
         _input.Intercept = _running.Intercept;
         _input.InterceptLeft = _running.InterceptLeft;
         _watchTimer.Tick += (_, _) => _running.Check();
@@ -40,6 +47,8 @@ public partial class MainWindow
                                     && game.CanRun && _macros.Macros.Any(m => m.Enabled && m.BlockKey && m.Key == key);
         _input.OwnLeftButton += down =>
         {
+            // Only an attack starts it; letting go is always passed on.
+            if (!down || (!_input.TypingInChat && AttackReady())) _ = _charging.Left(down);
             if (!down) _clicker.Release();
             else if (!_input.TypingInChat)
             {
@@ -67,9 +76,14 @@ public partial class MainWindow
     }
 
     /// <summary>A spell is in hand and the mouse is where a click casts it: not on the hotbar or the inventory.</summary>
-    private bool SpellReady()
+    private bool SpellReady() => _tracker.EquippedInfo(Current) is { Spell: true } && ClickInWorld();
+
+    /// <summary>The same for an attack: anything but a spell in hand.</summary>
+    private bool AttackReady() => _tracker.EquippedInfo(Current) is not { Spell: true } && HotbarShowing && ClickInWorld();
+
+    private bool ClickInWorld()
     {
-        if (_tracker.EquippedInfo(Current) is not { Spell: true } || !Native.GetCursorPos(out var at)) return false;
+        if (!Native.GetCursorPos(out var at)) return false;
         UpdateOverInventory();
         return !_overInventory && GameWindow.IsUnderMouse()
                && !ScreenSlots().Any(r => at.X >= r.X && at.X < r.X + r.Width && at.Y >= r.Y && at.Y < r.Y + r.Height);
@@ -93,7 +107,9 @@ public partial class MainWindow
             _runner.Stop();
             _clicker.Release();
             _running.Stop();
+            _charging.Stop();
         }
+        if (key == _macros.InventoryKey && !_input.TypingInChat) _inventory.Glance(_clock.Elapsed);
         if (!_macros.Enabled || _input.TypingInChat || !GameWindow.IsFocused()) return;
         if (_macros.Macros.FirstOrDefault(m => m.Enabled && m.Key == key) is { } macro) _ = RunMacroAsync(macro);
     }
