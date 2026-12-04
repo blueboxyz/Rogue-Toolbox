@@ -17,12 +17,17 @@ internal sealed class ClimbWatcher(GameCapture capture, Func<ManaBar?> bar)
         try
         {
             var area = GameWindow.Area();
-            var level = await Task.Run(() => capture.Capture(area, found.Inside) is { } image ? ManaLevelReader.Read(image) : (double?)null);
+            var level = await Task.Run(() =>
+            {
+                using var image = capture.Capture(area, found.Inside);
+                return image is null ? (double?)null : ManaLevelReader.Read(image);
+            });
             Detector.Mana(now.TotalSeconds, level);
         }
-        catch (InvalidOperationException)
+        catch (Exception ex)
         {
-            // Windows refused this capture; the next look will try again.
+            // Windows refused this capture, or reading it failed: the next look tries again.
+            DiagnosticLog.Problem($"ClimbWatcher: {ex.GetType().Name}: {ex.Message}");
         }
         finally
         {

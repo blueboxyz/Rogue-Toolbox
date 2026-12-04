@@ -22,11 +22,13 @@ static class UpdateTests
     {
         var bytes = Encoding.UTF8.GetBytes("the new program");
         var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        string Json(string tag, string digest, string url = "https://github.com/x/y/releases/download/v/RogueToolbox.exe") =>
+        string Json(string tag, string digest, string url = Release.Downloads + "v/RogueToolbox.exe") =>
             $$"""{"tag_name":"{{tag}}","assets":[{"name":"RogueToolbox.exe","browser_download_url":"{{url}}","digest":"sha256:{{digest}}"}]}""";
 
         Check("release is read", Release.Parse(Json("v1.2.0", hash)) is { Version: { Minor: 2 } });
         Check("a download from elsewhere is refused", Release.Parse(Json("v1.2.0", hash, "https://example.invalid/RogueToolbox.exe")) is null);
+        Check("another repository's release is refused",
+            Release.Parse(Json("v1.2.0", hash, "https://github.com/someone/else/releases/download/v1.2.0/RogueToolbox.exe")) is null);
         Check("nonsense is refused", Release.Parse("{\"message\":\"Not Found\"}") is null && Release.Parse("<html>") is null);
 
         var folder = Directory.CreateTempSubdirectory("RogueToolbox-update-").FullName;

@@ -22,12 +22,17 @@ internal sealed class DodgeWatcher(GameCapture capture)
             // The original tool's spot on a 1080p screen, with some room around it.
             var part = new Int32Rect(middle - (int)(75 * scale), top - (int)(156 * scale), (int)(145 * scale), (int)(46 * scale));
             if (part.X < 0 || part.Y < 0 || part.X + part.Width > area.Width || part.Y + part.Height > area.Height) return;
-            var read = await Task.Run(() => capture.Capture(area, part) is { } image ? DodgeTextReader.Read(image, scale) : (null, null));
+            var read = await Task.Run(() =>
+            {
+                using var image = capture.Capture(area, part);
+                return image is null ? (null, null) : DodgeTextReader.Read(image, scale);
+            });
             seen(read.Item1, read.Item2);
         }
-        catch (InvalidOperationException)
+        catch (Exception ex)
         {
-            // Windows refused this capture; the next look will try again.
+            // Windows refused this capture, or reading it failed: the next look tries again.
+            DiagnosticLog.Problem($"DodgeWatcher: {ex.GetType().Name}: {ex.Message}");
         }
         finally
         {

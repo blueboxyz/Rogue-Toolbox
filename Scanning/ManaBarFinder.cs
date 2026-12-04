@@ -23,8 +23,13 @@ public static class ManaBarFinder
     /// <summary>Looks through a picture of the left part of the game. Null when there is no mana bar in it.</summary>
     public static ManaBar? Find(BitmapSource image, int gameHeight)
     {
-        int width = image.PixelWidth, height = image.PixelHeight;
-        using var picture = new Pixels(image);
+        using var picture = Picture.From(image);
+        return Find(picture, gameHeight);
+    }
+
+    public static ManaBar? Find(Picture picture, int gameHeight)
+    {
+        int width = picture.Width, height = picture.Height;
         var pixels = picture.Bytes;
         var minimum = Math.Max(60, (int)(gameHeight * 0.12));
 

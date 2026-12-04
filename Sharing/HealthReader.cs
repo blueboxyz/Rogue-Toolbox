@@ -14,8 +14,8 @@ internal sealed class HealthReader : IDisposable
         {
             try
             {
-                return capture.Capture(area, HealthBarFinder.SearchArea(area.Width, area.Height)) is { } image
-                    ? HealthBarFinder.Find(image)?.Percent : null;
+                using var image = capture.Capture(area, HealthBarFinder.SearchArea(area.Width, area.Height));
+                return image is null ? null : HealthBarFinder.Find(image)?.Percent;
             }
             catch (InvalidOperationException)
             {

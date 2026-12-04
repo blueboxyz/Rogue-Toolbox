@@ -7,9 +7,12 @@ public record Release(Version Version, string Url, string Sha256)
 {
     public const string FileName = "RogueToolbox.exe";
 
+    /// <summary>Only this repository's own releases are installed.</summary>
+    public const string Downloads = "https://github.com/blueboxyz/Rogue-Toolbox/releases/download/";
+
     /// <summary>
     /// Reads GitHub's answer about the latest release. Null when it is not something to install: no exe, no
-    /// checksum, a download that isn't https from GitHub, or a version that isn't a number.
+    /// checksum, a download that isn't from this repository's releases, or a version that isn't a number.
     /// </summary>
     public static Release? Parse(string json)
     {
@@ -23,7 +26,7 @@ public record Release(Version Version, string Url, string Sha256)
                 if (asset.GetProperty("name").GetString() != FileName) continue;
                 var url = asset.GetProperty("browser_download_url").GetString() ?? "";
                 var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() ?? "" : "";
-                if (!url.StartsWith("https://github.com/", StringComparison.Ordinal) || !digest.StartsWith("sha256:")) return null;
+                if (!url.StartsWith(Downloads, StringComparison.Ordinal) || !digest.StartsWith("sha256:")) return null;
                 return new Release(version, url, digest["sha256:".Length..]);
             }
             return null;

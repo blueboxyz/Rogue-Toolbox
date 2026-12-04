@@ -34,28 +34,34 @@ public static class DodgeTextReader
     /// <returns>Present: null when there is too much white to tell. Number: the digits, when present.</returns>
     public static (bool? Present, bool[,]? Number) Read(BitmapSource area, double scale)
     {
-        if (Math.Abs(scale - 1) > 0.02)
-        {
-            area = new TransformedBitmap(area, new ScaleTransform(1 / scale, 1 / scale));
-            area.Freeze();
-        }
-        int width = area.PixelWidth, height = area.PixelHeight, tall = Label.Length, wide = Label[0].Length;
+        using var picture = Picture.From(area);
+        return Read(picture, scale);
+    }
+
+    /// <inheritdoc cref="Read(BitmapSource, double)"/>
+    public static (bool? Present, bool[,]? Number) Read(Picture area, double scale)
+    {
+        if (Math.Abs(scale - 1) <= 0.02) return ReadAtUsualSize(area);
+        using var resized = Picture.From(new TransformedBitmap(area.ToBitmap(), new ScaleTransform(1 / scale, 1 / scale)));
+        return ReadAtUsualSize(resized);
+    }
+
+    private static (bool? Present, bool[,]? Number) ReadAtUsualSize(Picture area)
+    {
+        int width = area.Width, height = area.Height, tall = Label.Length, wide = Label[0].Length;
         if (width < wide || height < tall) return (null, null);
 
         var white = new bool[height, width];
         var inked = 0;
-        using (var picture = new Pixels(area))
-        {
-            var pixels = picture.Bytes;
-            for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var i = (y * width + x) * 4;
-                    int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
-                    int low = Math.Min(r, Math.Min(g, b)), high = Math.Max(r, Math.Max(g, b));
-                    if (low > 200 && high - low < 40) (white[y, x], inked) = (true, inked + 1);
-                }
-        }
+        var pixels = area.Bytes;
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var i = (y * width + x) * 4;
+                int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
+                int low = Math.Min(r, Math.Min(g, b)), high = Math.Max(r, Math.Max(g, b));
+                if (low > 200 && high - low < 40) (white[y, x], inked) = (true, inked + 1);
+            }
         if (inked > Ink.Length * 6) return (null, null);
 
         int best = 0, bestX = 0, bestY = 0;

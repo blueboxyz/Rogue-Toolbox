@@ -24,6 +24,14 @@ internal static class Native
     [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string? name);
 
+    // The hook thread's message loop
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Message { public IntPtr Window; public uint Id; public IntPtr WParam, LParam; public uint Time; public Point At; public uint Private; }
+    [DllImport("user32.dll")] public static extern int GetMessage(out Message message, IntPtr window, uint first, uint last);
+    [DllImport("user32.dll")] public static extern bool PeekMessage(out Message message, IntPtr window, uint first, uint last, uint remove);
+    [DllImport("user32.dll")] public static extern bool PostThreadMessage(uint threadId, uint message, IntPtr wParam, IntPtr lParam);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern int GetKeyNameText(int keyData, char[] name, int size);
 
@@ -58,4 +66,13 @@ internal static class Native
     [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height, IntPtr src, int srcX, int srcY, uint rop);
     [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
     [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern int GetDIBits(IntPtr dc, IntPtr bitmap, uint start, uint lines, byte[] bits, ref BitmapInfoHeader info, uint usage);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BitmapInfoHeader
+    {
+        public int Size, Width, Height;
+        public short Planes, BitCount;
+        public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+    }
 }

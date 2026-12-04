@@ -25,6 +25,7 @@ public partial class MainWindow
         ShowSwitches();
         var sender = new InputSender();
         SetUpShield(sender);
+        SetUpFront(sender);
         _runner = new MacroRunner(game, sender);
         // Any Roblox game, as long as it is in front. A running macro has the mouse to itself. These are asked
         // from the clicker's own thread, so they only read things that are safe to read there.
@@ -45,9 +46,11 @@ public partial class MainWindow
             down => sender.Key(0x22, false, down));
         _input.Intercept = _running.Intercept;
         _input.InterceptLeft = _running.InterceptLeft;
+        SetUpBackfire();
         _watchTimer.Tick += (_, _) => _running.Check();
         // Only while the macro would really run: in menus and chat the key does what it always did.
-        _input.ShouldBlock = key => !Macros.Capturing && !Clicker.Capturing && !Helpers.Capturing && !_input.TypingInChat
+        _input.ShouldBlock = key => !Macros.Capturing && !Clicker.Capturing && !Helpers.Capturing && !AppSettings.Capturing
+                                    && !_input.TypingInChat
                                     && game.CanRun && Blocks(key);
         _input.OwnLeftButton += down =>
         {
@@ -130,6 +133,17 @@ public partial class MainWindow
             Clicker.Offer(key);
             return;
         }
+        if (AppSettings.Capturing)
+        {
+            AppSettings.Offer(key);
+            return;
+        }
+        // In any program, but not while the key is part of a chat message.
+        if (_macros.BringsToFront(key) && !(_input.TypingInChat && GameWindow.IsFocused()))
+        {
+            _ = WindowFront.BringAsync(this, _frontSender);
+            return;
+        }
         // Escape stops whatever is pressing things.
         if (key == new MacroKey(MacroKeys.Escape, false))
         {
@@ -171,10 +185,12 @@ public partial class MainWindow
             _inventory.Hurry = macro.Steps.Any(s => s.Action is MacroAction.OpenInventory or MacroAction.CloseInventory
                 or MacroAction.LeftClickItem or MacroAction.RightClickItem);
             var started = _clock.Elapsed;
+            InputDelayLog.Note($"macro {macro.Name} starts");
             if (await _runner.RunAsync(macro) is { } outcome)
             {
                 Status.Text = outcome;
                 _log.Write($"macro {outcome} ({(_clock.Elapsed - started).TotalMilliseconds:0} ms)");
+                InputDelayLog.Note($"macro {outcome} ({(_clock.Elapsed - started).TotalMilliseconds:0} ms)");
             }
         }
         catch (Exception ex)
@@ -214,6 +230,7 @@ public partial class MainWindow
         RunState.Text = "Running: " + OnOff(run.Directions || run.BlockRun || run.CastRun || run.MoveStack);
         ChargeState.Text = "G tapping: " + OnOff(run.ChargeSpam);
         ShieldState.Text = "Mana shield: " + OnOff(_macros.Shield.Enabled);
+        BackfireState.Text = "Anti backfire: " + OnOff(_macros.Backfire.Enabled);
         ClickerState.Text = "Auto clicker: " + OnOff(_macros.Clicker.Enabled);
     }
 }

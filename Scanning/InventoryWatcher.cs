@@ -84,6 +84,7 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
                 return (picture, picture is null ? [] : InventoryFinder.Find(picture));
             });
             if (image is null) return false;
+            using var _ = image;   // given back when this look ends
             _seenAt = now;
             Looks++;
             // One odd frame must neither open nor close the inventory: that showed up as flicker.
@@ -130,7 +131,7 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
 
             if (unread.Count == 0) Backpack = cards.Select(c => c.Name).Where(n => n.Length > 0).ToList();
             // OCR is slow: one batch at a time, while the cards already read keep working.
-            else if (_reading is null || _reading.IsCompleted) _reading = ReadAsync(image, unread, Candidates());
+            else if (_reading is null || _reading.IsCompleted) _reading = ReadAsync(image.ToBitmap(), unread, Candidates());
             return added;
         }
         finally

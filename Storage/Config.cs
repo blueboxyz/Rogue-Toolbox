@@ -33,6 +33,9 @@ public class Config
     /// <summary>The app window in dark instead of plain. The overlay on the game is not affected.</summary>
     public bool DarkTheme { get; set; }
 
+    /// <summary>The app window stays above other windows, the game included.</summary>
+    public bool KeepOnTop { get; set; } = true;
+
     public ShareSettings Share { get; set; } = new();
 
     private static readonly string FilePath = AppFolder.File("config.json");
@@ -47,7 +50,7 @@ public class Config
         {
             try
             {
-                config = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath), Options);
+                config = JsonSerializer.Deserialize<Config>(SettingsFile.Read(FilePath), Options);
             }
             catch (JsonException)
             {

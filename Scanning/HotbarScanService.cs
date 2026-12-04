@@ -87,6 +87,13 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
             LastLook = "no picture of the game";
             return ScanResult.Nothing;
         }
+        using (strip) return await ScanAsync(profile, waitForText, strip, seenNow, area, height);
+    }
+
+    // The rest of a look, once there is a picture.
+    private async Task<ScanResult> ScanAsync(Profile profile, bool waitForText, Picture strip, Located seenNow, Int32Rect area, int height)
+    {
+        var top = area.Height - height;
         LastLook = $"{seenNow.Slots.Count} slots";
         var located = _steadier.Steady(seenNow);
         Equipped = _equipDetector.Observe(located);
@@ -144,7 +151,8 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
         if (unread.Count > 0)
         {
             // OCR is slow. One batch runs at a time while the boxes keep following the slots.
-            if (_reading is null || _reading.IsCompleted) _reading = ReadAsync(strip, unread, MoveMatcher.Candidates(profile, database));
+            // Text is read from a WPF copy: the picture itself is given back when this look ends.
+            if (_reading is null || _reading.IsCompleted) _reading = ReadAsync(strip.ToBitmap(), unread, MoveMatcher.Candidates(profile, database));
             if (!waitForText) return ScanResult.Nothing;
             await _reading;
             foreach (var (slot, rect, _) in located.Slots)

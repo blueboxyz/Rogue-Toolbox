@@ -15,7 +15,8 @@ keys and clicks for you is **macros, the auto clicker and running**, which are o
 **Just want to use it?** Download `RogueToolbox.exe` from the
 [latest release](https://github.com/blueboxyz/Rogue-Toolbox/releases/latest) and run it. It needs no .NET install and
 checks for a newer release each time it starts. It is not signed, so Windows may warn about it. Put it in a folder you
-can write to (not Program Files), or it can't update itself.
+can write to (not Program Files), or it can't update itself. Only an exe released from this repository, matching
+the SHA-256 GitHub lists for it, is installed.
 
 **Run it from the source:** double-click `RogueToolbox.cmd`. A small window checks git for newer files, builds and starts the app.
 An update is only taken when it can't overwrite anything of yours: with your own changes or commits in the folder,
@@ -45,7 +46,7 @@ Everything is in one window, with the pages listed down the left side:
 | Combat helpers | Auto menu, running, G tapping and the mana shield |
 | Auto clicker | The auto clicker |
 | Sharing | Roblox instances and health sharing |
-| App | Only in Rogue Lineage, Gaia or Khei by hand, the overlay's box position and CPU use |
+| App | Only in Rogue Lineage, Gaia or Khei by hand, the window's own settings, the overlay's box position and performance |
 | Changes | What each version changed, from `CHANGELOG.md` |
 
 The bar at the bottom shows the last message, the detected place and which of the parts that press keys or click
@@ -151,7 +152,11 @@ macro starts as: open inventory, left click "Sigil Helmet", close inventory.
 | Press other key | A letter, Space, Tab, Shift or Ctrl |
 | Left / Right click in game | Clicks where the mouse was when the macro started |
 | Wait | Pauses for the given milliseconds |
+| Turn 180° | Turns the camera around by moving the mouse sideways, with Shiftlock switched on for it if it was off |
 | Click Menu button | Finds the game's "Menu" button (top right) by reading it, and clicks it |
+
+**Turn 180°** has a number: how far the mouse is moved, 360 to begin with. That is half a turn at Roblox's mouse
+sensitivity 1. If it turns too little, raise it; too far, lower it.
 
 **Menu on a key** is not a macro any more: see **Auto menu** below. "Click Menu button" is still a step for your
 own macros.
@@ -234,6 +239,51 @@ After a snap of Ignis or Snarvindur (right click or R) the app taps G and holds 
 and both times are set on the **Combat helpers** page, where it can also be switched off. Nothing happens while a snap cooldown is running or while you hold
 F yourself. It presses keys for you; games can forbid that and ban for it.
 
+## Anti backfire
+
+Off to begin with; switched on under **Combat helpers**. With a spell in hand, a cast is kept from the game when the
+mana bar is clearly outside that spell's range (the ranges marked on the mana bar, `castMana` and `snapMana` in
+`moves.json`): left click for a normal cast, and right click or R for a snap ("Snap casts too"). The status line says
+which cast was kept and why. The release of a kept press is kept too, so the game never sees half of one.
+
+It only steps in when everything is known: the mana bar found and read within the last 0.2 s (about 60 times a
+second while a spell is in hand), more than 2 % outside the range, a real new cast (not ending a running snap, not
+on a hotbar slot, inventory closed, chat closed), and for snaps a snap that is ready. Spells that send orbs
+(Tenebris) are never stopped from snapping, because sending an orb can't always be told from a new snap.
+
+**The mana at the moment of the click.** Charging (G) adds about 60 % a second and letting go of G drains about
+28 % a second (measured from a recording), so a picture even a frame old can be 4 % off. `Core/Casting/ManaTrend.cs`
+carries the last reading along the trend of the last 0.2 s, at most 0.1 s ahead. Right after G is let go of, the
+trend overshoots for a moment, so a cast is only kept when both the last picture and the trend are outside the
+range.
+
+**Ending or cancelling a cast.** Once a cast has gone through, the next click always goes through too, because it
+ends or cancels that cast. This is counted, not guessed from the mana bar, which falls by itself after letting go
+of G and falls slowly while some spells last. The cast counts as over after that click, a hotbar key or a click on
+a hotbar slot, another spell in hand, or charging again (the mana rising 25 % a second or more), after which clicks
+are checked again (`Core/Casting/CastWatch.cs`).
+
+Whether a cast would be kept is worked out every frame; R's keyboard hook (`KeepKey`) and the click filter only
+read that answer, never waiting for the window. Each decision is written to `diagnostics.log` ("anti backfire,
+snap: KEPT: mana 39 %, Ignis needs 50-60 %").
+
+**Clicks need the Interception driver.** A keyboard hook can keep R from the game, but a mouse hook can't keep a
+click: Roblox reads the mouse directly (raw input), below the hooks. So clicks are held back by the Interception
+driver, a signed filter on Windows' own mouse driver that works for every mouse. Without it, only R snaps are
+held back, and clicks go through as usual. The Helpers page says which it is.
+
+The driver comes with the app (`Drivers/`: Interception v1.0.1's installer and library, unchanged; licence in
+`THIRD-PARTY-LICENSES.md`). **Install click blocking** on the Helpers page runs its installer: Windows asks you to
+allow it, and the driver starts after a restart. **Uninstall click blocking** takes it off again, also after a
+restart. Both files are checked against SHA-256 fingerprints written into the app (`Platform/DriverSetup.cs`)
+before the installer is run or the library loaded; a changed file is refused. A new Interception version needs
+new fingerprints there.
+
+Only left and right button presses pass through the app (`Input/ClickFilter.cs`, library calls in
+`Platform/Interception.cs`), never mouse movement, and only while anti backfire is on. An error, the window being
+too busy to work out an answer, or the app closing or crashing lets clicks through as usual. Roblox's anti-cheat
+can see that the driver is installed; whether it minds is not known.
+
 ## Instances and health sharing
 
 Open the **Sharing** page.
@@ -259,12 +309,30 @@ Ticks are not saved: they are for the Roblox running now.
 - The password is kept in `config.json` as plain text. Use one made for this alone.
 - To set up a server, see [Server/README.md](Server/README.md).
 
-## CPU use
+## The app's window
+
+It stays on top of other windows, the game included. **Keep on top of other windows** on the App page switches that
+off. Don't leave it over the game while playing: a macro's click on something it covers lands on the app instead.
+
+**F8** brings it to the front from any program, also when it is minimized. Change or remove the key on the same
+page. The key also reaches the program you were in, and does nothing while you type in game chat. If a macro, Auto
+menu or the auto clicker already used F8, no key is set.
+
+## Performance
 
 The **App** page shows how much of the processor Rogue Toolbox itself uses, as a share of all cores like Task
 Manager: **now** (the last second), **average since start**, and **average in game** (only while the game is in
 front and being tracked). Looking at the window takes the game out of focus, so the last one is the figure for
 playing. Nothing is saved: it starts over with the app.
+
+Under it are two graphs of the last 5 minutes, a point every quarter second, so spikes show:
+
+- **CPU used by Rogue Toolbox.**
+- **Longest wait for the app to respond:** how long the window's own thread took to get to something. A high point
+  means the app froze for that long.
+
+The stretches where the game was in front are shaded. Point at a graph to read that moment. They are about this app
+only, not the game's frame rate or the rest of the PC.
 
 ## Project layout
 
@@ -273,7 +341,7 @@ playing. Nothing is saved: it starts over with the app.
 | `Core/` | Moves, profiles, the move database and name matching |
 | `Core/Tracking/` | The cooldown rules. No Windows or UI code |
 | `Core/Movement/` | The rules for running in any direction and while blocking |
-| `Core/Performance/` | The processor use percentages |
+| `Core/Performance/` | The processor use percentages and the readings behind the graphs |
 | `Data/` | `moves.json`, the move database |
 | `Fonts/` | Cinzel Bold and its license |
 | `Game/` | Which Rogue Lineage place and game server each Roblox is in |
@@ -283,8 +351,8 @@ playing. Nothing is saved: it starts over with the app.
 | `Input/` | Keyboard and mouse hooks, what each input means, and sending input for macros |
 | `Macros/` | What a macro is and how it runs |
 | `Overlay/` | The see-through window: layout (`OverlayBoxes`), style (`OverlayTheme`), drawing |
-| `Platform/` | Windows API declarations and finding the Roblox window |
-| `Scanning/` | Screen capture, locating slots by their number tabs, OCR (once per slot picture) and assigning moves |
+| `Platform/` | Windows API declarations, finding the Roblox window, and what happens on an error |
+| `Scanning/` | Screen capture, locating slots by their number tabs, OCR (once per slot picture) and assigning moves. Captures are `Picture`s in reused memory; a WPF picture is only made to read text |
 | `Storage/` | Saved settings |
 | `UI/` | The app's window: `Pages/` holds one page each, `Themes/` the plain and dark looks |
 | `Updates/` | How the downloaded exe updates itself |
@@ -304,6 +372,20 @@ Every 0.4s -> HealthShare: HealthReader -> HealthBarFinder -> ShareClient -> Ser
 ```
 
 `UI/MainWindow.xaml.cs` creates these and wires them together.
+
+**Threads.** The keyboard and mouse hooks run on a thread of their own (`Input/InputHooks.cs`), because Windows
+waits for them on every key press and mouse move on the PC. They raise their events on the UI thread, in order,
+and ask the UI thread whether to keep a key from the game (`Platform/UiQuestion.cs`); if it is too busy to start
+on that within 150 ms the key goes on unchanged. Mouse movement never waits for the UI thread. The auto clicker
+and running keys also have their own threads; everything else runs on the UI thread, with screen searches in
+`Task.Run`. The UI thread never calls `SendInput` itself: Windows holds the caller until the hooks have seen the
+input, and the hooks may be waiting for the UI thread. What it sends goes from a thread of its own
+(`Input/InputSender.cs`).
+
+**Errors.** An error nothing else caught goes to `Platform/CrashGuard.cs` (set up in `App.xaml.cs`): it lets go of
+every key and button the app is holding (`InputSender.ReleaseAll`, which `Input/HeldInput.cs` keeps track for),
+writes the error to `diagnostics.log`, shows it in the status line and carries on. Five within 10 seconds close the
+app with a message instead.
 
 ## Adding or changing a move
 
@@ -351,12 +433,14 @@ A completely new kind of rule goes in `Core/Tracking/`. A new charge also needs 
 - The app was called RogueHelper before. Its first start copies `%APPDATA%\RogueHelper` over and leaves it there.
 - A settings file that cannot be read is renamed to `config.json.broken-<date>`, not overwritten.
 - The current place is read from Roblox's logs in `%LOCALAPPDATA%\Roblox\logs`. This is not an official
-  interface; if it stops working, the app tracks in any Roblox game.
+  interface; if it stops working, the app tracks in any Roblox game. The folder keeps hundreds of files, so it is
+  listed at most every 2 seconds; each Roblox's own log is found once and then only read for new lines.
 
 ## When something stops working
 
 `%APPDATA%\RogueToolbox\diagnostics.log` records, whenever it changes, the game window's size, whether the
-hotbar is seen and where the overlay window is. It holds nothing from the game or about you.
+hotbar is seen and where the overlay window is, and every error the app ran into (lines starting `PROBLEM`). It
+holds nothing from the game or about you.
 
 ## Switches in the code
 

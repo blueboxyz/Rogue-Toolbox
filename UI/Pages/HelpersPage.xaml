@@ -50,6 +50,21 @@
 
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
+                <TextBlock Text="Anti backfire" Style="{DynamicResource Heading}"/>
+                <CheckBox x:Name="BackfireBox" Content="Keep a spell cast from the game while the mana bar is outside its range" Click="BackfireChanged"/>
+                <CheckBox x:Name="BackfireSnapsBox" Content="Snap casts too (right click and R)" Margin="0,6,0,0" Click="BackfireChanged"/>
+                <TextBlock Style="{DynamicResource Note}" Margin="0,6,0,0"
+                           Text="Uses the ranges marked on the mana bar. A cast within 2 % of the range, or with the mana bar not found, goes through as usual. The status line says when one was kept."/>
+                <TextBlock x:Name="ClickBlockingNote" Style="{DynamicResource Note}" Margin="0,6,0,0"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="InstallDriverButton" Content="Install click blocking" Click="InstallDriver" Margin="0,0,8,0"/>
+                    <Button x:Name="UninstallDriverButton" Content="Uninstall click blocking" Click="UninstallDriver"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
                 <TextBlock Text="Mana shield after snap Ignis and Snarvindur" Style="{DynamicResource Heading}"/>
                 <CheckBox x:Name="ShieldBox" Content="Raise it" Click="ShieldChanged"/>
                 <CheckBox x:Name="ShieldGBox" Content="Tap G before F" Margin="0,6,0,0" Click="ShieldChanged"/>

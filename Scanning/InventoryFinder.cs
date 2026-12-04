@@ -16,11 +16,16 @@ public static class InventoryFinder
     /// <summary>The cards in the picture, row by row. Empty when no inventory is showing.</summary>
     public static List<FoundCard> Find(BitmapSource image)
     {
-        using var picture = new Pixels(image);
-        var parchment = ArrayPool<bool>.Shared.Rent(image.PixelWidth * image.PixelHeight);
+        using var picture = Picture.From(image);
+        return Find(picture);
+    }
+
+    public static List<FoundCard> Find(Picture picture)
+    {
+        var parchment = ArrayPool<bool>.Shared.Rent(picture.Width * picture.Height);
         try
         {
-            return Find(picture.Bytes, parchment, image.PixelWidth, image.PixelHeight);
+            return Find(picture.Bytes, parchment, picture.Width, picture.Height);
         }
         finally
         {

@@ -13,15 +13,19 @@ public enum MacroAction
     Wait,             // Value: milliseconds
     PressKey,         // Value: a letter, or Space, Tab, Shift, Ctrl
     ClickMenu,        // the game's Menu button, top right
+    Turn180,          // turns the camera around. Value: how far the mouse is moved for that
 }
 
 public class MacroStep
 {
+    /// <summary>Half a turn at Roblox's mouse sensitivity 1, which moves half a degree for each step of the mouse.</summary>
+    public const int UsualTurn = 360;
+
     public MacroAction Action { get; set; }
     public string Value { get; set; } = "";
 
     public bool NeedsValue => Action is MacroAction.LeftClickItem or MacroAction.RightClickItem
-        or MacroAction.PressSlot or MacroAction.PressKey or MacroAction.Wait;
+        or MacroAction.PressSlot or MacroAction.PressKey or MacroAction.Wait or MacroAction.Turn180;
 }
 
 /// <summary>A physical key: its scan code, so it means the same place on any keyboard layout.</summary>
@@ -61,6 +65,7 @@ public class Macro
                 MacroAction.PressSlot when MacroKeys.Slot(value) is null => "needs a hotbar key: 1 to 9, 0, - or =",
                 MacroAction.PressKey when MacroKeys.Named(value) is null => "needs a letter, Space, Tab, Shift or Ctrl",
                 MacroAction.Wait when !int.TryParse(value, out var ms) || ms is < 0 or > 5000 => "needs 0 to 5000 milliseconds",
+                MacroAction.Turn180 when !int.TryParse(value, out var far) || far is < 50 or > 5000 => "needs 50 to 5000",
                 _ => null,
             };
             if (wrong is not null) return $"Step {i + 1} {wrong}.";

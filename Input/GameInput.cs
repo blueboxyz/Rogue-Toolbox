@@ -43,6 +43,9 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
     public Func<int, bool, bool, bool>? Intercept;
     public Func<bool, bool>? InterceptLeft;
 
+    /// <summary>See <see cref="InputHooks.KeepKey"/>: called on the hook thread.</summary>
+    public Func<int, bool, bool, bool>? KeepKey;
+
     public event Action<int>? SlotPressed;
     public event Action? LeftClick, RightClick, RightRelease, ScanRequested, ResetRequested, Confirmed, Dash, PerfectBlock, Jump, ChargePressed;
 
@@ -53,6 +56,7 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
         _hooks.ShouldBlock = key => ShouldBlock?.Invoke(key) == true;
         _hooks.Intercept = (scan, extended, down) => Intercept?.Invoke(scan, extended, down) == true;
         _hooks.InterceptLeft = down => InterceptLeft?.Invoke(down) == true;
+        _hooks.KeepKey = (scan, extended, down) => KeepKey?.Invoke(scan, extended, down) == true;
         _hooks.OwnKeyPressed += key => OwnKeyPressed?.Invoke(key);
         _hooks.OwnLeftButton += down => OwnLeftButton?.Invoke(down);
         _hooks.Clicked += OnClick;

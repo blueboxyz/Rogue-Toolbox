@@ -78,6 +78,22 @@ Check("menu with shiftlock", f.Log == "move920,50 key42 move920,50 left key42 mo
 (f, o) = await Run(Fetch(S(MacroAction.ClickMenu)), x => x.NoMenu = true);
 Check("no menu button: nothing clicked", f.Log == "" && o!.Contains("Menu button was not found"), f.Log + " | " + o);
 
+var turn = Fetch(S(MacroAction.Turn180, "360"));
+(f, o) = await Run(turn);
+Check("turn: Shiftlock on, move, Shiftlock off, mouse back",
+    f.Log == "move620,300 key42 move620,300 turn360 key42 move900,100" && !f.ShiftLock && o == "t: done.", f.Log + " | " + o);
+Check("and the mouse is let go of after", !f.Held);
+(f, o) = await Run(turn, x => x.ShiftLock = true);
+Check("turn with Shiftlock already on: left on", f.Log == "move620,300 turn360 move900,100" && f.ShiftLock, f.Log + " | " + o);
+(f, o) = await Run(turn, x => x.ShiftDead = true);
+Check("turn without a working Shiftlock key: nothing turned",
+    !f.Log.Contains("turn") && o!.Contains("did not switch on"), f.Log + " | " + o);
+(f, o) = await Run(turn, x => x.StopAfterKey = true);
+Check("turn stopped by Escape: Shiftlock put back", !f.Log.Contains("turn") && !f.ShiftLock && o == "t stopped.", f.Log + " | " + o);
+(f, o) = await Run(turn, x => x.CanRun = false);
+Check("turn outside the game: nothing sent", f.Log == "", f.Log);
+Check("a turn needs a distance", Fetch(S(MacroAction.Turn180)).Problem() is not null && turn.Problem() is null);
+
 // Pressing again while running does nothing.
 var fake2 = new Fake();
 var busy = new MacroRunner(fake2, fake2) { StepDelayMs = 5 };

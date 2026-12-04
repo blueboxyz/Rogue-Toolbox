@@ -28,8 +28,13 @@ public static class HealthBarFinder
     /// <summary>Looks through a picture whose middle column is the middle of the game. Null when there is no bar.</summary>
     public static HealthBar? Find(BitmapSource image)
     {
-        int width = image.PixelWidth, height = image.PixelHeight;
-        using var picture = new Pixels(image);
+        using var picture = Picture.From(image);
+        return Find(picture);
+    }
+
+    public static HealthBar? Find(Picture picture)
+    {
+        int width = picture.Width, height = picture.Height;
         var pixels = picture.Bytes;
         var centred = Math.Max(8, width / 50);
 

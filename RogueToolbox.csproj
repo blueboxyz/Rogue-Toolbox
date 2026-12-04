@@ -31,6 +31,9 @@
     <Content Include="Data\moves.json" Link="moves.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Optional overlay font and its license. -->
     <Content Include="Fonts\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The Interception driver's library and installer, for holding back clicks (see README, Anti backfire). -->
+    <Content Include="Drivers\interception.dll" Link="interception.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Drivers\install-interception.exe" Link="install-interception.exe" CopyToOutputDirectory="PreserveNewest" />
     <!-- Shown on the Changes page. -->
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>

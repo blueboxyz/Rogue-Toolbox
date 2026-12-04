@@ -33,11 +33,14 @@ class Fake : IMacroGame, IMacroInput
         _log.Add($"move{p.X},{p.Y}");
         _cursor = ShiftLock ? new Point(500, 300) : p;
     }
+    public void MoveBy(int right) => _log.Add($"turn{right}{(ShiftLock ? "" : " unlocked")}{(Held ? "" : " loose")}");
+    /// <summary>The Shiftlock key does nothing.</summary>
+    public bool ShiftDead;
     public Task PressKeyAsync(MacroKey key, int holdMs)
     {
         _log.Add($"key{key.ScanCode}");
         if (key.ScanCode == 41 && !InventoryDead) InventoryOpen = !InventoryOpen;
-        if (key.ScanCode == 42) ShiftLock = !ShiftLock;
+        if (key.ScanCode == 42 && !ShiftDead) ShiftLock = !ShiftLock;
         if (LoseFocusAfterKey) CanRun = false;
         if (StopAfterKey) Runner!.Stop();
         return Task.CompletedTask;

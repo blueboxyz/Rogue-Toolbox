@@ -35,6 +35,7 @@ public partial class MainWindow
         Macros.Leave();
         Clicker.Leave();
         Helpers.Leave();
+        AppSettings.Leave();
         if (ClassRace.Parent == Pages.Children[Nav.SelectedIndex]) ClassRace.Opened();
         if (Macros.Parent == Pages.Children[Nav.SelectedIndex]) Macros.Opened();
         if (Sharing.Parent == Pages.Children[Nav.SelectedIndex]) RefreshInstances();

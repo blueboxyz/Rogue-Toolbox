@@ -6,7 +6,7 @@ using static Support;
 
 // Tests quick|pictures|all <project folder>      Tests frames <video> <output folder> <from,to,count>      Tests bench|macrotime <project folder>
 var mode = args.Length > 0 ? args[0] : "quick";
-var project = args.Length > 1 && mode != "frames" ? args[1] : Directory.GetCurrentDirectory();
+var project = args.Length > 1 && mode is not ("frames" or "manaread") ? args[1] : Directory.GetCurrentDirectory();
 PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparatorChar;
 
 // Each group has its own time limit, in seconds: a stuck one ends the run instead of hanging it.
@@ -16,11 +16,18 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
     ("class and race", 20, Sync(ClassTests.Run)),
     ("blocking", 20, Sync(BlockingTests.Run)),
     ("session", 20, Sync(SessionTests.Run)),
+    ("small fixes", 20, Sync(SmallFixTests.Run)),
+    ("screen copy", 20, CaptureTests.Run),
     ("mana", 20, Sync(ManaTests.Run)),
     ("cpu", 20, Sync(CpuTests.Run)),
+    ("performance and front key", 20, PerformanceTests.Run),
+    ("crash guard and hooks", 20, Sync(CrashTests.Run)),
+    ("input delay log", 20, Sync(InputDelayTests.Run)),
+    ("sending input", 20, Sync(SenderTests.Run)),
     ("sharing", 30, SharingTests.Run),
     ("running", 20, Sync(RunTests.Run)),
     ("mana shield", 20, ShieldTests.Run),
+    ("anti backfire", 20, Sync(BackfireTests.Run)),
     ("g tapping", 20, ChargeTests.Run),
     ("update", 30, UpdateTests.Run),
     ("rename", 20, Sync(RenameTests.Run)),
@@ -48,6 +55,7 @@ var thread = new Thread(() =>
         try
         {
             if (mode == "frames") await VideoFrames.Run(args[1], args[2], args[3]);
+            else if (mode == "manaread") ManaReadings.Run(args[1], args.Length > 2 ? args[2] : null);
             else if (mode == "bench") Benchmark.Run();
             else if (mode == "macrotime") await MacroTiming.Run();
             else

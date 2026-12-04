@@ -13,6 +13,16 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
 {
     private string? _file;
     private long _position;
+    private long _listedAt = long.MinValue;   // Environment.TickCount64
+
+    /// <summary>
+    /// How often the log folder, which keeps hundreds of files, is listed to look for a newer log. The log of an
+    /// instance (<c>startedUtc</c> given) never changes once found, so its folder is not listed again.
+    /// </summary>
+    public TimeSpan ListEvery { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>How many times the folder was listed (for tests).</summary>
+    public int Listings { get; private set; }
 
     /// <summary>Null: unknown. 0: left the game. Otherwise the place id.</summary>
     public long? Place => Chosen ?? Detected;
@@ -43,19 +53,33 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     {
         try
         {
-            var logs = new DirectoryInfo(logFolder).EnumerateFiles("*_Player_*.log")
-                .Where(f => !f.Name.Contains("CrashHandler")).ToList();
-            var newest = startedUtc is not { } started
-                ? logs.MaxBy(f => f.CreationTimeUtc)
-                : InstanceLogs.Pick(logs.Select(f => f.Name), started) is { } name ? logs.First(f => f.Name == name) : null;
-            if (newest is null) return;
-            if (newest.FullName != _file) (_file, _position, Detected, Server) = (newest.FullName, 0, null, null);
-            ReadNewLines(_file);
+            if (ShouldList()) Pick();
+            if (_file is not null) ReadNewLines(_file);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            (Detected, Server) = (null, null);
+            (_file, Detected, Server) = (null, null, null);   // looked for again next time
         }
+    }
+
+    private bool ShouldList()
+    {
+        if (_file is not null && startedUtc is not null) return false;
+        var now = Environment.TickCount64;
+        if (_listedAt != long.MinValue && now - _listedAt < ListEvery.TotalMilliseconds) return false;
+        _listedAt = now;
+        return true;
+    }
+
+    private void Pick()
+    {
+        Listings++;
+        var logs = new DirectoryInfo(logFolder).EnumerateFiles("*_Player_*.log")
+            .Where(f => !f.Name.Contains("CrashHandler")).ToList();
+        var newest = startedUtc is not { } started
+            ? logs.MaxBy(f => f.CreationTimeUtc)
+            : InstanceLogs.Pick(logs.Select(f => f.Name), started) is { } name ? logs.First(f => f.Name == name) : null;
+        if (newest is not null && newest.FullName != _file) (_file, _position, Detected, Server) = (newest.FullName, 0, null, null);
     }
 
     private void ReadNewLines(string file)
@@ -76,7 +100,9 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
 
     private void Apply(string line)
     {
-        if (JoinLine().Match(line) is { Success: true } join) (Server, Detected) = (join.Groups[1].Value, long.Parse(join.Groups[2].Value));
+        // A place number too long to be one is a broken line, not a reason to stop reading.
+        if (JoinLine().Match(line) is { Success: true } join && long.TryParse(join.Groups[2].Value, out var place))
+            (Server, Detected) = (join.Groups[1].Value, place);
         else if (line.Contains("leaveUGCGameInternal")) (Server, Detected) = (null, 0);
     }
 

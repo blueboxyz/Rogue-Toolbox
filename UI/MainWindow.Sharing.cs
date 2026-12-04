@@ -51,6 +51,7 @@ public partial class MainWindow
         // A picked instance that has closed is forgotten; with none left, all are observed again.
         var picked = ObservedInstances.Picked;
         if (picked.Count > 0) ObservedInstances.Pick(picked.Where(id => _instances.Any(i => i.ProcessId == id)));
+        _instanceSessions.KeepOnly(_instances.Select(i => i.ProcessId));
         Sharing.ShowInstances(_instances.Select(i => (i, _instanceSessions.For(i).Description)).ToList());
     }
 

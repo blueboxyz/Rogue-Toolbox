@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace RogueToolbox;
 
-/// <summary>Auto menu, running, G tapping and the mana shield. They work with the macros off.</summary>
+/// <summary>Auto menu, running, G tapping, anti backfire and the mana shield. They work with the macros off.</summary>
 public partial class HelpersPage : UserControl
 {
     private MacroStore? _store;   // null while the page is being filled in
@@ -24,6 +24,8 @@ public partial class HelpersPage : UserControl
         ChargeSpamBox.IsChecked = store.Running.ChargeSpam;
         ChargeEveryBox.Text = store.Running.ChargeEveryMs.ToString();
         DoubleTapBox.Text = store.Running.DoubleTapMs.ToString();
+        BackfireBox.IsChecked = store.Backfire.Enabled;
+        BackfireSnapsBox.IsChecked = store.Backfire.Snaps;
         ShieldBox.IsChecked = store.Shield.Enabled;
         ShieldGBox.IsChecked = store.Shield.TapG;
         ShieldDelayBox.Text = store.Shield.DelayMs.ToString();
@@ -89,6 +91,39 @@ public partial class HelpersPage : UserControl
         if (_store is null) return;
         _store.Shield.Enabled = ShieldBox.IsChecked == true;
         _store.Shield.TapG = ShieldGBox.IsChecked == true;
+        _save();
+    }
+
+    /// <summary>Asked to install (true) or uninstall the click blocking driver.</summary>
+    public Action<bool>? DriverRequested;
+
+    /// <summary>Whether clicks can be held back on this PC, or only R, and which driver button applies.</summary>
+    public void ShowClickBlocking(string text, bool installed, bool canInstall)
+    {
+        ClickBlockingNote.Text = text;
+        InstallDriverButton.Visibility = !installed && canInstall ? Visibility.Visible : Visibility.Collapsed;
+        UninstallDriverButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private const string Gap = "\n\n";
+
+    private void InstallDriver(object sender, RoutedEventArgs e)
+    {
+        var sure = MessageBox.Show(Window.GetWindow(this)!,
+            "This installs the Interception driver, which lets the app hold back clicks from the game." + Gap
+            + "Windows will ask you to allow it, and it starts after a restart. It stays installed until you uninstall it here." + Gap
+            + "Roblox's anti-cheat can see that it is installed. Whether it minds is not known.",
+            "Install click blocking", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+        if (sure == MessageBoxResult.OK) DriverRequested?.Invoke(true);
+    }
+
+    private void UninstallDriver(object sender, RoutedEventArgs e) => DriverRequested?.Invoke(false);
+
+    private void BackfireChanged(object sender, RoutedEventArgs e)
+    {
+        if (_store is null) return;
+        _store.Backfire.Enabled = BackfireBox.IsChecked == true;
+        _store.Backfire.Snaps = BackfireSnapsBox.IsChecked == true;
         _save();
     }
 

@@ -1,12 +1,12 @@
+using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media.Imaging;
 
 namespace RogueToolbox;
 
-internal static class ScreenCapture
+/// <summary>A copy of part of the screen, overlay and all. Used when the game window itself can't be captured.</summary>
+public static class ScreenCapture
 {
-    public static BitmapSource Capture(Int32Rect area)
+    public static Picture Capture(Int32Rect area)
     {
         const uint SourceCopy = 0x00CC0020;
         var screen = Native.GetDC(IntPtr.Zero);
@@ -19,9 +19,19 @@ internal static class ScreenCapture
             Native.SelectObject(memory, previous);
             if (!copied) throw new InvalidOperationException("Windows refused the screen capture.");
 
-            var source = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            source.Freeze();
-            return source;
+            // Straight into borrowed memory, top row first, 32 bits a pixel.
+            var picture = new Picture(area.Width, area.Height);
+            var header = new Native.BitmapInfoHeader
+            {
+                Size = Marshal.SizeOf<Native.BitmapInfoHeader>(), Width = area.Width, Height = -area.Height,
+                Planes = 1, BitCount = 32,
+            };
+            if (Native.GetDIBits(memory, bitmap, 0, (uint)area.Height, picture.Bytes, ref header, 0) != area.Height)
+            {
+                picture.Dispose();
+                throw new InvalidOperationException("Windows refused the screen capture.");
+            }
+            return picture;
         }
         finally
         {

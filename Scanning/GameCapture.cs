@@ -11,20 +11,21 @@ namespace RogueToolbox;
 /// <param name="fixedWindow">
 /// Look at this window, in front or not, instead of whichever Roblox is focused. It is never read off the screen.
 /// </param>
-internal sealed class GameCapture(IntPtr fixedWindow = default) : IDisposable
+public sealed class GameCapture(IntPtr fixedWindow = default) : IDisposable
 {
     private readonly object _lock = new();
     private WindowCapture? _window;
     private (int Width, int Height, (int, int) Offset) _shape;   // of the window when its capture started
     private int _failures;
+    private bool _disposed;   // a look still running on another thread must not start a new capture
 
     /// <summary>True once window capture has proved not to work: the screen is being copied instead.</summary>
     public bool CopiesScreen => _failures >= 3;
 
     /// <param name="area">The game area on screen.</param>
     /// <param name="part">The wanted part, relative to the top left of that area.</param>
-    /// <returns>Null when there is no picture yet.</returns>
-    public BitmapSource? Capture(Int32Rect area, Int32Rect part)
+    /// <returns>Null when there is no picture yet. Dispose it when done.</returns>
+    public Picture? Capture(Int32Rect area, Int32Rect part)
     {
         var onScreen = new Int32Rect(area.X + part.X, area.Y + part.Y, part.Width, part.Height);
         if (fixedWindow == IntPtr.Zero)
@@ -36,6 +37,7 @@ internal sealed class GameCapture(IntPtr fixedWindow = default) : IDisposable
 
         lock (_lock)
         {
+            if (_disposed) return null;
             try
             {
                 var handle = fixedWindow != IntPtr.Zero ? fixedWindow : Native.GetForegroundWindow();
@@ -69,6 +71,11 @@ internal sealed class GameCapture(IntPtr fixedWindow = default) : IDisposable
 
     public void Dispose()
     {
-        lock (_lock) _window?.Dispose();
+        lock (_lock)
+        {
+            _disposed = true;
+            _window?.Dispose();
+            _window = null;
+        }
     }
 }

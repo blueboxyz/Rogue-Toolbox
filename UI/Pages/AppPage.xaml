@@ -1,6 +1,7 @@
 <UserControl x:Class="RogueToolbox.AppPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
     <StackPanel>
         <TextBlock Text="App" Style="{DynamicResource PageTitle}"/>
         <Border Style="{DynamicResource CardBox}">
@@ -17,6 +18,19 @@
         </Border>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
+                <TextBlock Text="This window" Style="{DynamicResource Heading}"/>
+                <CheckBox x:Name="OnTopBox" Content="Keep on top of other windows" Click="OnTopChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="Key that brings it to the front" VerticalAlignment="Center"/>
+                    <Button x:Name="FrontKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                    <Button x:Name="FrontRemoveButton" Content="Remove"/>
+                </WrapPanel>
+                <TextBlock x:Name="FrontNote" Style="{DynamicResource Note}"
+                           Text="Works from any program, also when the window is minimized. The key reaches that program too."/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
                 <TextBlock Text="Overlay box position" Style="{DynamicResource Heading}"/>
                 <WrapPanel x:Name="LayoutPanel"/>
                 <CheckBox x:Name="AlignBox" Content="Show outlines on all slots (visible once you switch to Roblox)" Margin="0,4,0,0"/>
@@ -25,8 +39,14 @@
         </Border>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="CPU use" Style="{DynamicResource Heading}"/>
+                <TextBlock Text="Performance" Style="{DynamicResource Heading}"/>
                 <TextBlock x:Name="CpuText" TextWrapping="Wrap"/>
+                <TextBlock Text="CPU used by Rogue Toolbox, last 5 minutes" Margin="0,10,0,2"/>
+                <local:PerformanceGraph x:Name="CpuGraph" Height="110"/>
+                <TextBlock Text="Longest wait for the app to respond, last 5 minutes" Margin="0,10,0,2"/>
+                <local:PerformanceGraph x:Name="DelayGraph" Height="110"/>
+                <TextBlock Style="{DynamicResource Note}"
+                           Text="Shaded: the game was in front. Point at a graph to read a moment."/>
             </StackPanel>
         </Border>
     </StackPanel>

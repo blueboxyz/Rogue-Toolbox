@@ -20,12 +20,17 @@ internal class ManaBarWatcher(GameCapture capture)
             var area = GameWindow.Area();
             var left = new Int32Rect(0, 0, (int)(area.Width * 0.4), area.Height);
             // A miss keeps the last position: the bar may just be covered or tinted for a moment.
-            if (await Task.Run(() => capture.Capture(area, left) is { } image ? ManaBarFinder.Find(image, area.Height) : null) is { } found)
+            if (await Task.Run(() =>
+                {
+                    using var image = capture.Capture(area, left);
+                    return image is null ? null : ManaBarFinder.Find(image, area.Height);
+                }) is { } found)
                 Bar = found;
         }
-        catch (InvalidOperationException)
+        catch (Exception ex)
         {
-            // Windows refused this capture; the next look will try again.
+            // Windows refused this capture, or reading it failed: the next look tries again.
+            DiagnosticLog.Problem($"ManaBarWatcher: {ex.GetType().Name}: {ex.Message}");
         }
         finally
         {

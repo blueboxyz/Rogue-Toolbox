@@ -210,6 +210,7 @@ public partial class MacrosPage : UserControl
         (MacroAction.LeftClick, "Left click in game"),
         (MacroAction.RightClick, "Right click in game"),
         (MacroAction.ClickMenu, "Click Menu button"),
+        (MacroAction.Turn180, "Turn 180°"),
         (MacroAction.Wait, "Wait (ms)"),
     ];
 
@@ -250,7 +251,7 @@ public partial class MacrosPage : UserControl
             action.SelectionChanged += (_, _) =>
             {
                 step.Action = Actions[action.SelectedIndex].Action;
-                step.Value = "";
+                step.Value = step.Action == MacroAction.Turn180 ? MacroStep.UsualTurn.ToString() : "";
                 ShowSteps();
                 _save();
             };
@@ -265,6 +266,9 @@ public partial class MacrosPage : UserControl
                     : null,
                 Text = step.Value,
                 Visibility = step.NeedsValue ? Visibility.Visible : Visibility.Hidden,
+                ToolTip = step.Action == MacroAction.Turn180
+                    ? "How far the mouse is moved. Turns too little: raise it. Too far: lower it."
+                    : null,
             };
             value.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((_, _) =>
             {

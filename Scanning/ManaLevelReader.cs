@@ -15,8 +15,13 @@ public static class ManaLevelReader
     /// <returns>Percent, 0 to 100.</returns>
     public static double Read(BitmapSource inside)
     {
-        int width = inside.PixelWidth, height = inside.PixelHeight;
-        using var picture = new Pixels(inside);
+        using var picture = Picture.From(inside);
+        return Read(picture);
+    }
+
+    public static double Read(Picture picture)
+    {
+        int width = picture.Width, height = picture.Height;
         var pixels = picture.Bytes;
         // The middle of the bar, away from its rails.
         int from = width * 3 / 10, to = Math.Max(from + 1, width * 7 / 10);

@@ -31,3 +31,17 @@ https://github.com/rtcsim244144-hash/Rogue-Lineage-Assist-Tool
 ## Cinzel font
 
 SIL Open Font License, in `Fonts/Cinzel-OFL.txt`.
+
+## Interception
+
+The app comes with the Interception driver's installer (`install-interception.exe`) and library
+(`interception.dll`), v1.0.1, unchanged, from https://github.com/oblitum/Interception. Used to hold back clicks for
+anti backfire; installed only when you choose to.
+
+    Copyright (c) 2008 Francisco Lopes
+
+Interception is dual-licensed. For non-commercial use, the library and its source code are under the GNU Lesser
+General Public License 3.0 (the full text is in `Drivers/LICENSE-Interception-LGPL-3.0.txt`), with the right to
+distribute the related binary assets (drivers and installers) as long as programs talk to the drivers only
+through the library and its API, which is how Rogue Toolbox uses them. The library's source code is at
+https://github.com/oblitum/Interception.

@@ -34,7 +34,11 @@ internal sealed class LiveMacroGame(Func<bool> canRun, InventoryWatcher inventor
     {
         var area = Area;
         var corner = MenuButtonFinder.Corner(area.Width, area.Height);
-        var picture = await Task.Run(() => capture.Capture(area, corner));
+        var picture = await Task.Run(() =>
+        {
+            using var image = capture.Capture(area, corner);
+            return image?.ToBitmap();   // read as text, which needs a WPF picture
+        });
         if (picture is null || await MenuButtonFinder.FindAsync(picture) is not { } found) return null;
         return OnScreen(new Int32Rect(found.X + corner.X, found.Y + corner.Y, found.Width, found.Height), area);
     }

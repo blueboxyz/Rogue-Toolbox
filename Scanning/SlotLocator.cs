@@ -31,7 +31,13 @@ public static class SlotLocator
 
     public static Located Find(BitmapSource image)
     {
-        var (found, slotWidth) = Search(image);
+        using var picture = Picture.From(image);
+        return Find(picture);
+    }
+
+    public static Located Find(Picture picture)
+    {
+        var (found, slotWidth) = Search(picture);
         // A smaller or larger interface (other screens, display scaling): resize the picture to the usual
         // size, read that, and scale the answer back.
         // A selected slot is a little larger than usual, which alone is no reason to resize.
@@ -41,9 +47,11 @@ public static class SlotLocator
         // try sizes just either side too, and keep the reading that got the most.
         var factor = (double)UsualWidth / slotWidth;
         var (again, best) = (Located.Nothing, factor);
+        var image = picture.ToBitmap();   // only at an unusual interface size
         foreach (var nudge in new[] { 1.0, 1.015, 0.985, 1.03, 0.97 })
         {
-            var (attempt, _) = Search(new TransformedBitmap(image, new ScaleTransform(factor * nudge, factor * nudge)));
+            using var resized = Picture.From(new TransformedBitmap(image, new ScaleTransform(factor * nudge, factor * nudge)));
+            var (attempt, _) = Search(resized);
             if (attempt.Slots.Count > again.Slots.Count || attempt.Complete && !again.Complete && attempt.Slots.Count == again.Slots.Count)
                 (again, best) = (attempt, factor * nudge);
             if (again.Complete) break;
@@ -64,13 +72,12 @@ public static class SlotLocator
     }
 
     /// <summary>One search at the picture's own size. Also says how wide the squares in it looked.</summary>
-    private static (Located Found, int SlotWidth) Search(BitmapSource image)
+    private static (Located Found, int SlotWidth) Search(Picture picture)
     {
-        using var picture = new Pixels(image);
-        var parchment = ArrayPool<bool>.Shared.Rent(image.PixelWidth * image.PixelHeight);
+        var parchment = ArrayPool<bool>.Shared.Rent(picture.Width * picture.Height);
         try
         {
-            return Search(picture.Bytes, parchment, image.PixelWidth, image.PixelHeight);
+            return Search(picture.Bytes, parchment, picture.Width, picture.Height);
         }
         finally
         {

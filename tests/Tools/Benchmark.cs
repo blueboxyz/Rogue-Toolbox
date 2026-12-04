@@ -51,13 +51,37 @@ static class Benchmark
         var slots = HotbarScanner.SlotRects(new BarLayout(), 1920, 1080);
         string[] keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
-        Time("find the hotbar", 300, () => SlotLocator.Find(strip));
+        // A picture made the way window capture makes one: from the graphics card's memory.
+        var card = System.Runtime.InteropServices.Marshal.AllocHGlobal(1920 * 270 * 4);
+        BitmapSource Captured(int height)
+        {
+            var b = BitmapSource.Create(1920, height, 96, 96, PixelFormats.Bgr32, null, card, 1920 * 4 * height, 1920 * 4);
+            b.Freeze();
+            return b;
+        }
+        RogueToolbox.Picture Copied(int height)
+        {
+            var p = new RogueToolbox.Picture(1920, height);
+            System.Runtime.InteropServices.Marshal.Copy(card, p.Bytes, 0, 1920 * 4 * height);
+            return p;
+        }
+        Time("old: WPF picture 1920x270", 300, () => Captured(270));
+        Time("new: picture 1920x270", 300, () => Copied(270).Dispose());
+        var stripPicture = RogueToolbox.Picture.From(strip);
+        Time("new: picture + find hotbar", 300, () =>
+        {
+            using var p = Copied(130);
+            SlotLocator.Find(stripPicture);
+        });
+        Time("find the hotbar", 300, () => SlotLocator.Find(stripPicture));
         Time("compare 12 slot pictures", 300, () =>
         {
-            foreach (var (_, rect, _) in located.Slots) cache.TryGet(strip, rect, out _);
+            foreach (var (_, rect, _) in located.Slots) cache.TryGet(stripPicture, rect, out _);
         });
-        Time("look for the inventory", 100, () => InventoryFinder.Find(panel));
-        Time("look for the mana bar", 50, () => ManaBarFinder.Find(left, 1080));
+        using var panelPicture = RogueToolbox.Picture.From(panel);
+        using var leftPicture = RogueToolbox.Picture.From(left);
+        Time("look for the inventory", 100, () => InventoryFinder.Find(panelPicture));
+        Time("look for the mana bar", 50, () => ManaBarFinder.Find(leftPicture, 1080));
         Time("lay out the overlay", 2000, () => OverlayBoxes.Build(slots, keys, profile, tracker, TimeSpan.FromSeconds(20), false));
     }
 
@@ -70,12 +94,14 @@ static class Benchmark
         using var process = Process.GetCurrentProcess();
         var cpuBefore = process.TotalProcessorTime;
         var memoryBefore = GC.GetTotalAllocatedBytes(precise: true);
+        int gen0 = GC.CollectionCount(0), gen2 = GC.CollectionCount(2);
         var watch = Stopwatch.StartNew();
         for (var i = 0; i < times; i++) work();
         var elapsed = watch.Elapsed.TotalMilliseconds;
         process.Refresh();
         var cpu = (process.TotalProcessorTime - cpuBefore).TotalMilliseconds;
         var memory = GC.GetTotalAllocatedBytes(precise: true) - memoryBefore;
-        Console.WriteLine($"  {name,-26} {elapsed / times,7:0.000} ms   cpu {cpu / times,7:0.000} ms   {memory / times / 1024.0,8:0} KB");
+        Console.WriteLine($"  {name,-26} {elapsed / times,7:0.000} ms   cpu {cpu / times,7:0.000} ms   {memory / times / 1024.0,8:0} KB" +
+                          $"   GCs {GC.CollectionCount(0) - gen0} ({GC.CollectionCount(2) - gen2} full)");
     }
 }

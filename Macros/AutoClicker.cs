@@ -49,14 +49,21 @@ public class AutoClicker(IClickInput input, ClickerSettings settings, Func<bool>
     /// <summary>You let go of it, or something else says to stop.</summary>
     public void Release()
     {
-        _held?.Cancel();
-        _held = null;
+        var held = Interlocked.Exchange(ref _held, null);
+        try { held?.Cancel(); }
+        catch (ObjectDisposedException) { }   // its thread has already ended
         _clicking = false;
     }
 
     private void Run(CancellationTokenSource held)
     {
-        // The source is not disposed: Release may still cancel it from the other thread.
+        try { Click(held); }
+        // Its wait handle is a Windows event: freed here rather than whenever the finalizer gets to it.
+        finally { held.Dispose(); }
+    }
+
+    private void Click(CancellationTokenSource held)
+    {
         var token = held.Token;
         if (token.WaitHandle.WaitOne(Math.Clamp(settings.HoldMs, 0, ClickerSettings.LongestHold))) return;
 

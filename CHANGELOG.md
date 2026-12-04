@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.0.8
+
+### Added
+- A "Turn 180°" macro step that turns the camera around.
+- The app's window stays on top of other windows. It can be switched off on the App page.
+- A key that brings the window to the front from any program: F8, changeable on the App page.
+- Two graphs on the App page showing the last 5 minutes: the app's CPU use and the longest it took to respond,
+  with the time in game shaded.
+- Anti backfire on Combat helpers (off to begin with): with a spell in hand, a cast is kept from the game while
+  the mana bar is clearly outside its range. Snap casts (right click and R) too, unless switched off. The status
+  line says when one was kept. Left and right clicks can only be held back with the Interception driver
+  installed; without it, only R snaps are. The driver comes with the app: **Install click blocking** on the
+  Helpers page sets it up (Windows asks first, and it starts after a restart), and **Uninstall** takes it off.
+  Once a cast has gone through, the next click always goes through, so it can be ended or cancelled; a hotbar
+  key or charging again counts as the cast being over.
+  The mana is read 60 times a second and judged as it is at the moment of the click, from where it was heading,
+  so charging or draining no longer makes it keep a good cast or miss a bad one.
+
+### Fixed
+- An unexpected error no longer closes the app without a word, and can't leave a key held in the game: everything
+  the app was pressing is let go of, the error is written to `diagnostics.log` and shown in the status line, and the
+  app carries on. Errors that keep coming close it with a message.
+- The keyboard and mouse hooks have a thread of their own, so the app being busy (reading the inventory, for
+  example) no longer makes the mouse or keys stutter in other programs, and Windows can't quietly switch the hooks
+  off. A key the app is too busy to decide about within 150 ms goes to the game unchanged.
+- A settings or macros file held open by another program (OneDrive or antivirus) at start no longer stops the app
+  with an error: it waits up to 2 seconds, and if the file is still in use it says so and closes without changing
+  anything, rather than starting from empty settings that would later be saved over yours.
+- A broken line in Roblox's log can no longer crash the app.
+- The self-update only installs an exe released from this app's own GitHub repository.
+- Less work and fewer stutters in game: pictures of the game are kept in reused memory instead of a new picture
+  60 times a second, which made a full garbage collection every few dozen pictures; and Roblox's log folder is
+  listed at most every 2 seconds instead of up to 5 times a second.
+- Small leaks: closed Roblox windows are forgotten, each auto clicker hold frees its Windows event, and a screen
+  capture can no longer be started again after it was closed.
+
 ## 1.0.7
 
 ### Renamed

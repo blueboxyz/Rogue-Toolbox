@@ -49,6 +49,16 @@ public partial class CooldownTracker
             && (info.SnapSeparate ? !_timers.IsBusy(M2Key(move), now) : _snaps.CanCast(now));
     }
 
+    /// <summary>
+    /// Whether a left click now would cast what is in hand, rather than end a stance or a running snap, or
+    /// confirm a snap that waits. (For right clicks, see <see cref="SnapReady"/>.)
+    /// </summary>
+    public bool LeftClickWouldCast(TimeSpan now)
+    {
+        Advance(now);
+        return _stance is null && _snaps.Running is null && _snaps.Waiting is null;
+    }
+
     private void SnapCast(Move move, MoveInfo info, TimeSpan now)
     {
         var cooldown = move.Cooldown2 ?? info.SnapCooldown;

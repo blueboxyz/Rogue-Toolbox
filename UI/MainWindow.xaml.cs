@@ -59,6 +59,7 @@ public partial class MainWindow : Window
         SetUpPerformance();
         SetUpSharing();
         SetUpClassRace();
+        InputDelayLog.Start(Dispatcher);   // temporary
     }
 
     private void WireEvents()
@@ -67,6 +68,7 @@ public partial class MainWindow : Window
         _input.SlotPressed += slot =>
         {
             if (HotbarShowing) _tracker.PressSlot(slot, _clock.Elapsed);
+            _castWatch.End();   // another hotbar key: the cast is over
         };
         _input.LeftClick += () =>
         {
@@ -115,17 +117,21 @@ public partial class MainWindow : Window
         Macros.Leave();
         Clicker.Leave();
         Helpers.Leave();
+        AppSettings.Leave();
         SaveConfig();
         _watchTimer.Stop();
         UpdateEveryFrame(false);
         _sessionTimer.Stop();
         _clicker.Release();
         _input.Dispose();
+        _clickFilter.Dispose();
         _running.Dispose();
         _overlay.Close();
         _manaOverlay.Close();
         _inventoryOverlay.Close();
         _gameCapture.Dispose();
+        InputSender.Drain();   // no key or button may be left down
+        InputDelayLog.Stop();
         base.OnClosing(e);
     }
 
@@ -159,6 +165,7 @@ public partial class MainWindow : Window
         {
             if (await _inventory.RefreshAsync(Current, UiScale, _clock.Elapsed))
             {
+                using var step = InputDelayLog.Doing("saving what the inventory showed");
                 Hotbar.ShowProfile();
                 SaveConfig();
             }
@@ -219,21 +226,24 @@ public partial class MainWindow : Window
     private void OnFrame(object? sender, EventArgs e)
     {
         // A scan still running means this one is skipped, not queued.
-        if (!_scanning && _scans.IsDue(_clock.Elapsed) && GameWindow.IsFocused() && Listening) _ = ScanAsync(requested: false);
+        if (!_scanning && _scans.IsDue(_clock.Elapsed) && GameWindow.IsFocused() && Listening)
+            using (InputDelayLog.Doing("starting a hotbar scan")) _ = ScanAsync(requested: false);
         if (GameWindow.IsFocused() && Listening)
         {
-            _mana.Refresh(_clock.Elapsed);
-            LookForClassRace();
-            _ = WatchInventoryAsync();
+            using (InputDelayLog.Doing("reading the mana bar")) _mana.Refresh(_clock.Elapsed);
+            using (InputDelayLog.Doing("looking at class and race")) LookForClassRace();
+            using (InputDelayLog.Doing("looking at the inventory")) _ = WatchInventoryAsync();
         }
         else _inventory.Close();
+        using (InputDelayLog.Doing("checking anti backfire")) UpdateBackfire();
         UpdateOverInventory();
         if (_frames.IsDue(_clock.Elapsed))
         {
-            UpdateOverlay();
-            UpdateAllyOverlay();
+            using (InputDelayLog.Doing("drawing the overlay")) UpdateOverlay();
+            using (InputDelayLog.Doing("drawing the ally bars")) UpdateAllyOverlay();
         }
-        if (_logs.IsDue(_clock.Elapsed)) LogState();
+        if (_logs.IsDue(_clock.Elapsed))
+            using (InputDelayLog.Doing("writing the diagnostics log")) LogState();
     }
 
     private void LogState()
@@ -333,6 +343,7 @@ public partial class MainWindow : Window
             var result = await _scanner.ScanAsync(profile, waitForText: requested);
             if (requested) result = await _scanner.ScanAsync(profile, waitForText: true);
 
+            using var step = InputDelayLog.Doing("using the hotbar scan");
             // A different move landed on the equipped key: it is not the one in hand any more.
             if (result.Changed && _tracker.Equipped is { } now && profile.Slots[now] != equipped) _tracker.Unequip();
 
@@ -383,6 +394,13 @@ public partial class MainWindow : Window
         _tracker.TrackPerfectBlock = _config.PerfectBlockTimer;
         _tracker.AssumedSnapCooldown = _config.AssumeSnapCooldown ? _config.AssumedSnapSeconds : 0;
         _tracker.ClearDisabled();
+    }
+
+    /// <summary>An error caught at the top, after the keys were let go of: shown in the status line.</summary>
+    internal void ShowProblem(string message)
+    {
+        Status.Text = "Something went wrong (written to diagnostics.log): " + message;
+        _lastError = message;
     }
 
     private void SaveConfig()

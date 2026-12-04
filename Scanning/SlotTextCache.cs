@@ -19,6 +19,12 @@ public class SlotTextCache
     /// <summary>The text of a slot picture that has been read before.</summary>
     public bool TryGet(BitmapSource image, Int32Rect slot, out string text)
     {
+        using var picture = Picture.From(image);
+        return TryGet(picture, slot, out text);
+    }
+
+    public bool TryGet(Picture image, Int32Rect slot, out string text)
+    {
         // Asked for every slot on every look, so the memory for the comparison is borrowed.
         var grey = ArrayPool<byte>.Shared.Rent(slot.Width * slot.Height);
         try
@@ -49,12 +55,18 @@ public class SlotTextCache
 
     private static void Grey(BitmapSource image, Int32Rect slot, byte[] grey)
     {
+        using var picture = Picture.From(image);
+        Grey(picture, slot, grey);
+    }
+
+    private static void Grey(Picture image, Int32Rect slot, byte[] grey)
+    {
         // Screenshots are 32 bits per pixel; the green channel is brightness enough to compare by.
-        var length = slot.Width * slot.Height;
-        var pixels = ArrayPool<byte>.Shared.Rent(length * 4);
-        image.CopyPixels(slot, pixels, slot.Width * 4, 0);
-        for (var i = 0; i < length; i++) grey[i] = pixels[i * 4 + 1];
-        ArrayPool<byte>.Shared.Return(pixels);
+        for (var row = 0; row < slot.Height; row++)
+        {
+            var from = (slot.Y + row) * image.Stride + slot.X * 4 + 1;
+            for (var column = 0; column < slot.Width; column++) grey[row * slot.Width + column] = image.Bytes[from + column * 4];
+        }
     }
 
     private bool Find(byte[] grey, Int32Rect slot, out string text)

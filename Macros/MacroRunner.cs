@@ -30,6 +30,10 @@ public interface IMacroInput
 {
     Point Cursor { get; }
     void MoveTo(Point screen);
+    /// <summary>Moves the mouse sideways from wherever it is, which turns the camera while it is locked.</summary>
+    void MoveBy(int right);
+    /// <summary>Done once what was asked for has reached Windows.</summary>
+    Task Sent() => Task.CompletedTask;
     Task PressKeyAsync(MacroKey key, int holdMs);
     Task ClickAsync(bool right, int holdMs);
     /// <summary>While held, your own mouse movement is not let through.</summary>
@@ -47,6 +51,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
     private const int HoldMs = 25;         // long enough for the game to see a button go down
     private const int PollMs = 4;          // how often something awaited on screen is asked about
     private const int ExactKeyHoldMs = 30, ExactClickHoldMs = 0;
+    private const int LockLookMs = 50;     // for the game to pull the mouse back, also when it runs slowly
     private CancellationTokenSource? _stop;
 
     public MacroKey InventoryKey { get; set; } = new(MacroKeys.Backquote, false);
@@ -82,7 +87,9 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                 Check(stop.Token);
                 // Held from the start while a card or button is still to be clicked, so that your own movement
                 // can't make it press something else. Not during the macro's own waits.
-                input.HoldMouse(step.Action != MacroAction.Wait && AimsLater(macro.Steps, index));
+                // Also while turning, or your own movement would add to it.
+                input.HoldMouse(step.Action == MacroAction.Turn180
+                                || (step.Action != MacroAction.Wait && AimsLater(macro.Steps, index)));
                 var value = step.Value.Trim();
                 switch (step.Action)
                 {
@@ -116,6 +123,10 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                         if (moved) input.MoveTo(start);
                         await input.ClickAsync(step.Action == MacroAction.RightClick, clickHold);
                         break;
+                    case MacroAction.Turn180:
+                        moved = true;
+                        await TurnAsync(int.Parse(value), stop.Token);
+                        break;
                     case MacroAction.Wait:
                         await Task.Delay(int.Parse(value), stop.Token);
                         break;
@@ -139,6 +150,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
             {
                 if (unlocked) await input.PressKeyAsync(ShiftLockKey, HoldMs);
                 if (moved) input.MoveTo(start);
+                await input.Sent();   // not let go of the mouse before it is back
             }
             input.HoldMouse(false);
             _stop = null;
@@ -192,6 +204,44 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
         return await ClickAtAsync(card, right, stop, name);
     }
 
+    // Moving the mouse only turns the camera while the game holds it, so Shiftlock is on for the turn. The right
+    // button would turn it too, but the game takes that as an attack.
+    private async Task TurnAsync(int distance, CancellationToken stop)
+    {
+        var pause = Math.Max(StepDelayMs, SettleMs);
+        var switched = false;
+        try
+        {
+            if (!await LockedAsync(stop))
+            {
+                Check(stop);
+                await input.PressKeyAsync(ShiftLockKey, HoldMs);
+                switched = true;
+                await PauseAsync(pause, stop);
+                if (!await LockedAsync(stop)) throw new Failed("Shiftlock did not switch on. Check the Shiftlock key.");
+            }
+            Check(stop);
+            input.MoveBy(distance);
+            await input.Sent();
+            await PauseAsync(pause, stop);
+        }
+        finally
+        {
+            if (switched && game.CanRun) await input.PressKeyAsync(ShiftLockKey, HoldMs);
+        }
+    }
+
+    /// <summary>Puts the mouse beside the middle and sees whether the game pulls it back.</summary>
+    private async Task<bool> LockedAsync(CancellationToken stop)
+    {
+        var area = game.Area;
+        var beside = new Point(area.X + area.Width / 2 + area.Height / 5, area.Y + area.Height / 2);
+        input.MoveTo(beside);
+        await input.Sent();
+        await PauseAsync(LockLookMs, stop, () => PulledToMiddle(beside));
+        return PulledToMiddle(beside);
+    }
+
     private async Task<Int32Rect> FindMenuAsync(CancellationToken stop)
     {
         var waited = System.Diagnostics.Stopwatch.StartNew();
@@ -213,6 +263,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
     {
         var target = Middle(place);
         input.MoveTo(target);
+        await input.Sent();
         var look = game.InventoryLooks;
         var settle = Math.Min(StepDelayMs, SettleMs);
         await PauseAsync(settle, stop, () => PulledToMiddle(target));
@@ -226,6 +277,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
             unlocked = true;
             await PauseAsync(StepDelayMs, stop);
             input.MoveTo(target);
+            await input.Sent();
             look = game.InventoryLooks;
             await PauseAsync(settle, stop);
         }
@@ -255,6 +307,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                 {
                     target = Middle(now);
                     input.MoveTo(target);
+                    await input.Sent();
                     await PauseAsync(Math.Min(StepDelayMs, SettleMs), stop);
                     look = game.InventoryLooks;
                     continue;

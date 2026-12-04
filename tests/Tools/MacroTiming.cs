@@ -114,6 +114,8 @@ static class MacroTiming
 
         public void HoldMouse(bool hold) { }
 
+        public void MoveBy(int right) { }
+
         public Task ClickAsync(bool right, int holdMs)
         {
             if (CardClickAt == 0) CardClickAt = Clock.Elapsed.TotalMilliseconds;

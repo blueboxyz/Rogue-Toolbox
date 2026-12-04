@@ -91,7 +91,7 @@ public sealed unsafe class WindowCapture : IDisposable
     /// A part of the window's newest frame, in the window picture's own pixels. Null until a first frame
     /// has arrived.
     /// </summary>
-    public BitmapSource? Capture(Int32Rect part)
+    public Picture? Capture(Int32Rect part)
     {
         lock (_lock)
         {
@@ -123,7 +123,7 @@ public sealed unsafe class WindowCapture : IDisposable
     }
 
     /// <summary>Copies just the wanted rectangle from the graphics card.</summary>
-    private BitmapSource Read(int left, int top, int width, int height)
+    private Picture Read(int left, int top, int width, int height)
     {
         var textureId = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
         var source = _latest!.Surface.As<IDirect3DDxgiInterfaceAccess>().GetInterface(ref textureId);
@@ -141,11 +141,11 @@ public sealed unsafe class WindowCapture : IDisposable
             Marshal.ThrowExceptionForHR(map(_context, _staging, 0, ForReading, 0, &mapped));
             try
             {
-                // Straight from the graphics card's rows into the picture: one copy.
-                var rowBytes = (int)mapped.RowPitch;
-                var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, mapped.Data, rowBytes * height, rowBytes);
-                bitmap.Freeze();
-                return bitmap;
+                // Straight from the graphics card's rows into borrowed memory: one copy.
+                var picture = new Picture(width, height);
+                for (var row = 0; row < height; row++)
+                    Marshal.Copy(mapped.Data + row * (int)mapped.RowPitch, picture.Bytes, row * picture.Stride, picture.Stride);
+                return picture;
             }
             finally
             {

@@ -7,9 +7,11 @@ namespace RogueToolbox;
 /// <summary>
 /// System-wide keyboard and mouse button hooks. They listen, and pass every event on unchanged, except a macro
 /// key that is to be kept from the game.
-/// Events are raised on the UI thread, in the order they happened.
+/// The hooks run on a thread of their own, so a busy window never holds up the mouse or keyboard of the whole PC.
+/// The events and the questions below are still raised on the UI thread, in the order things happened; a
+/// question the UI thread is too busy to answer in time counts as "no".
 /// </summary>
-internal sealed class InputHooks : IDisposable
+public sealed class InputHooks : IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
     private struct KeyData { public uint VirtualKey, ScanCode, Flags, Time; public IntPtr Extra; }
@@ -21,6 +23,7 @@ internal sealed class InputHooks : IDisposable
     private const int KeyDown = 0x100, KeyUp = 0x101, SysKeyDown = 0x104, SysKeyUp = 0x105;
     private const int LeftDown = 0x201, LeftUp = 0x202, RightDown = 0x204, RightUp = 0x205;
     private const int MiddleDown = 0x207, MiddleUp = 0x208, SideDown = 0x20B, SideUp = 0x20C;
+    private const uint Quit = 0x12;
 
     public event Action<int, int, bool>? KeyPressed;   // virtual key, scan code, extended
     public event Action<MacroKey>? OwnKeyPressed;      // the same, but never one a macro sent
@@ -41,112 +44,227 @@ internal sealed class InputHooks : IDisposable
     /// <summary>The same for the left mouse button (down).</summary>
     public Func<bool, bool>? InterceptLeft;
 
+    /// <summary>
+    /// Asked about key events (scan code, extended, down), repeats included, that the app did not send itself,
+    /// before anything else: true keeps it from everything, the rest of the app included. Called on the hook thread
+    /// itself, without waiting for the UI thread, so it must be quick and safe there: Windows lets a key through
+    /// when a hook takes too long, whatever it answers in the end.
+    /// (Clicks can't be kept this way: games read the mouse directly. See <see cref="ClickFilter"/>.)
+    /// </summary>
+    public Func<int, bool, bool, bool>? KeepKey;
+
+    // Only touched on the hook thread.
     private readonly HashSet<MacroKey> _blocked = [];
-    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly HashSet<(uint, uint)> _held = [];
+
+    private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
+    private readonly Thread _thread;
+    private uint _threadId;
     // Kept in fields so the garbage collector doesn't free them while Windows still calls them.
-    private readonly Native.HookProc _keyboardProc, _mouseProc;
-    private readonly IntPtr _keyboard, _mouse;
+    private Native.HookProc? _keyboardProc, _mouseProc;
 
     public InputHooks()
     {
+        Exception? failed = null;
+        using var ready = new ManualResetEventSlim();
+        _thread = new Thread(() => Run(ready, error => failed = error))
+        {
+            IsBackground = true,
+            Name = "input hooks",
+            // Windows waits for this thread on every key press and mouse move.
+            Priority = ThreadPriority.Highest,
+        };
+        _thread.Start();
+        ready.Wait();
+        if (failed is not null) throw failed;
+    }
+
+    private void Run(ManualResetEventSlim ready, Action<Exception> fail)
+    {
+        _threadId = Native.GetCurrentThreadId();
+        Native.PeekMessage(out _, IntPtr.Zero, 0, 0, 0);   // makes the message queue, so Dispose can reach it
         _keyboardProc = OnKeyboard;
         _mouseProc = OnMouse;
         var module = Native.GetModuleHandle(null);
-        _keyboard = Native.SetWindowsHookEx(KeyboardHook, _keyboardProc, module, 0);
-        _mouse = Native.SetWindowsHookEx(MouseHook, _mouseProc, module, 0);
-        if (_keyboard == IntPtr.Zero || _mouse == IntPtr.Zero) throw new Win32Exception();
+        var keyboard = Native.SetWindowsHookEx(KeyboardHook, _keyboardProc, module, 0);
+        var mouse = Native.SetWindowsHookEx(MouseHook, _mouseProc, module, 0);
+        try
+        {
+            if (keyboard == IntPtr.Zero || mouse == IntPtr.Zero)
+            {
+                fail(new Win32Exception());
+                ready.Set();
+                return;
+            }
+            ready.Set();
+            // Windows calls the hooks from inside this wait.
+            while (Native.GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
+        }
+        finally
+        {
+            if (keyboard != IntPtr.Zero) Native.UnhookWindowsHookEx(keyboard);
+            if (mouse != IntPtr.Zero) Native.UnhookWindowsHookEx(mouse);
+        }
     }
+
+    // Everything for the UI thread goes at the same priority as the questions, so it all stays in order.
+    private void Post(Action action) => _ui.BeginInvoke(DispatcherPriority.Send, action);
+
+    private bool Ask(Func<bool> question)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var answer = UiQuestion.Ask(_ui, question, UiQuestion.Patience);
+        // Windows may already have let the key or click through by then: worth knowing when things misbehave.
+        if (waited.ElapsedMilliseconds >= SlowAnswerMs)
+        {
+            DiagnosticLog.Problem($"the window took {waited.ElapsedMilliseconds / 10 * 10}+ ms to answer the input hook");
+            InputDelayLog.Note($"INPUT WAITED: a key or button held all input for {waited.ElapsedMilliseconds} ms");
+        }
+        return answer;
+    }
+
+    private const int SlowAnswerMs = 50;
+
+    private enum Verdict { Pass, Block, Intercept }
 
     private IntPtr OnKeyboard(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code >= 0)
+        try
         {
-            var data = Marshal.PtrToStructure<KeyData>(lParam);
-            var key = (data.ScanCode, data.Flags & 1);
-            var message = (int)wParam;
-            if (data.Extra != InputSender.Mark &&
-                Block(new MacroKey((int)data.ScanCode, (data.Flags & 1) != 0), message is KeyDown or SysKeyDown, message is KeyUp or SysKeyUp))
-                return 1;
-            const int Injected = 0x10;
-            if (data.Extra != InputSender.Mark && (data.Flags & Injected) == 0 && message is KeyDown or SysKeyDown or KeyUp or SysKeyUp
-                && Intercept?.Invoke((int)data.ScanCode, (data.Flags & 1) != 0, message is KeyDown or SysKeyDown) == true)
-                return 1;
-            if (message is KeyUp or SysKeyUp)
-            {
-                if (_held.Remove(key) && (data.Flags & 1) == 0)
-                    _dispatcher.BeginInvoke(() => KeyReleased?.Invoke((int)data.ScanCode));
-            }
-            else if (message is KeyDown or SysKeyDown && _held.Add(key))   // ignore auto-repeat
-                _dispatcher.BeginInvoke(() =>
-                {
-                    KeyPressed?.Invoke((int)data.VirtualKey, (int)data.ScanCode, (data.Flags & 1) != 0);
-                    if (data.Extra != InputSender.Mark)
-                        OwnKeyPressed?.Invoke(new MacroKey((int)data.ScanCode, (data.Flags & 1) != 0));
-                });
+            if (code >= 0 && Keyboard(Marshal.PtrToStructure<KeyData>(lParam), (int)wParam)) return 1;
+        }
+        catch (Exception ex)
+        {
+            // An error here must never stop the keyboard: the key goes on as if nothing happened.
+            DiagnosticLog.Problem($"keyboard hook: {ex.GetType().Name}: {ex.Message}");
         }
         return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    /// <returns>True to keep the key from everything else.</returns>
+    private bool Keyboard(KeyData data, int message)
+    {
+        const int Injected = 0x10;
+        var key = (data.ScanCode, data.Flags & 1);
+        var down = message is KeyDown or SysKeyDown;
+        var up = message is KeyUp or SysKeyUp;
+        var extended = (data.Flags & 1) != 0;
+        var macroKey = new MacroKey((int)data.ScanCode, extended);
+        if (data.Extra != InputSender.Mark)
+        {
+            if ((down || up) && KeepKey?.Invoke(macroKey.ScanCode, extended, down) == true) return true;
+            if (up && _blocked.Remove(macroKey)) return true;
+            if (down && _blocked.Contains(macroKey)) return true;   // held down and repeating
+            var ownPress = (data.Flags & Injected) == 0 && (down || up);
+            // One trip to the UI thread for both questions: the second is only asked when the first says no.
+            var verdict = (down && ShouldBlock is not null) || (ownPress && Intercept is not null)
+                ? Ask(() => Decide(macroKey, down, ownPress), out var answer) ? answer : Verdict.Pass
+                : Verdict.Pass;
+            if (verdict == Verdict.Block)
+            {
+                _blocked.Add(macroKey);
+                Post(() => OwnKeyPressed?.Invoke(macroKey));
+                return true;
+            }
+            if (verdict == Verdict.Intercept) return true;
+        }
+        if (up)
+        {
+            if (_held.Remove(key) && !extended) Post(() => KeyReleased?.Invoke((int)data.ScanCode));
+        }
+        else if (down && _held.Add(key))   // ignore auto-repeat
+            Post(() =>
+            {
+                KeyPressed?.Invoke((int)data.VirtualKey, (int)data.ScanCode, extended);
+                if (data.Extra != InputSender.Mark) OwnKeyPressed?.Invoke(macroKey);
+            });
+        return false;
+    }
+
+    private Verdict Decide(MacroKey key, bool down, bool ownPress)
+    {
+        if (down && ShouldBlock?.Invoke(key) == true) return Verdict.Block;
+        return ownPress && Intercept?.Invoke(key.ScanCode, key.Extended, down) == true ? Verdict.Intercept : Verdict.Pass;
+    }
+
+    private bool Ask<T>(Func<T> question, out T answer)
+    {
+        var result = default(T)!;
+        var asked = Ask(() =>
+        {
+            result = question();
+            return true;
+        });
+        answer = result;
+        return asked;
     }
 
     private IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam)
     {
-        var message = (int)wParam;
-        const uint Injected = 0x1;
-        const int MouseMove = 0x200;
-        if (code >= 0 && message == MouseMove && InputSender.MouseHeld
-            && Marshal.PtrToStructure<MouseData>(lParam) is var moving && moving.Extra != InputSender.Mark
-            && (moving.Flags & Injected) == 0)
-            return 1;
-        if (code >= 0 && message is LeftDown or LeftUp && InterceptLeft is not null
-            && Marshal.PtrToStructure<MouseData>(lParam) is var left && left.Extra != InputSender.Mark && (left.Flags & Injected) == 0
-            && InterceptLeft(message == LeftDown))
+        try
         {
-            // Kept from the game, but your finger still did it: the auto clicker and G tapping go by that.
-            _dispatcher.BeginInvoke(() => OwnLeftButton?.Invoke(message == LeftDown));
-            return 1;
+            if (code >= 0 && Mouse(Marshal.PtrToStructure<MouseData>(lParam), (int)wParam)) return 1;
         }
-        if (code >= 0 && message is MiddleDown or MiddleUp or SideDown or SideUp)
+        catch (Exception ex)
         {
-            var data = Marshal.PtrToStructure<MouseData>(lParam);
-            var button = new MacroKey(message is MiddleDown or MiddleUp ? MacroKeys.MiddleButton
-                : (data.Data >> 16) == 1 ? MacroKeys.SideButton1 : MacroKeys.SideButton2, false);
-            if (data.Extra != InputSender.Mark)
-            {
-                var down = message is MiddleDown or SideDown;
-                if (Block(button, down, !down)) return 1;
-                if (down) _dispatcher.BeginInvoke(() => OwnKeyPressed?.Invoke(button));
-            }
+            DiagnosticLog.Problem($"mouse hook: {ex.GetType().Name}: {ex.Message}");
         }
-        if (code >= 0 && message == RightUp) _dispatcher.BeginInvoke(() => RightReleased?.Invoke());
-        if (code >= 0 && message is LeftDown or RightDown)
-        {
-            var point = Marshal.PtrToStructure<Native.Point>(lParam);
-            _dispatcher.BeginInvoke(() => Clicked?.Invoke(point.X, point.Y, message == RightDown));
-        }
-        // After the click above, so that it has been dealt with first.
-        if (code >= 0 && message is LeftDown or LeftUp && Marshal.PtrToStructure<MouseData>(lParam).Extra != InputSender.Mark)
-            _dispatcher.BeginInvoke(() => OwnLeftButton?.Invoke(message == LeftDown));
         return Native.CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
-    /// <summary>
-    /// True when this event is to go no further. A blocked key still starts its macro, but the rest of the app,
-    /// like the game, never hears of it.
-    /// </summary>
-    private bool Block(MacroKey key, bool down, bool up)
+    /// <returns>True to keep the event from everything else.</returns>
+    private bool Mouse(MouseData data, int message)
     {
-        if (up) return _blocked.Remove(key);
-        if (!down) return false;
-        if (_blocked.Contains(key)) return true;   // held down and repeating
-        if (ShouldBlock?.Invoke(key) != true) return false;
-        _blocked.Add(key);
-        _dispatcher.BeginInvoke(() => OwnKeyPressed?.Invoke(key));
-        return true;
+        const uint Injected = 0x1;
+        const int MouseMove = 0x200;
+        var own = data.Extra != InputSender.Mark;
+        // By far the most common event, so it never waits for the UI thread.
+        if (message == MouseMove)
+        {
+            InputDelayLog.Moved(unchecked((int)((uint)Environment.TickCount - data.Time)));
+            var drop = InputSender.MouseHeld && own && (data.Flags & Injected) == 0;
+            if (drop) InputDelayLog.Dropped();
+            return drop;
+        }
+
+        var right = message is RightDown or RightUp;
+        var click = message is LeftDown or LeftUp or RightDown or RightUp;
+        var ownClick = click && own && (data.Flags & Injected) == 0;
+        if (ownClick && !right && InterceptLeft is { } interceptLeft && Ask(() => interceptLeft(message == LeftDown)))
+        {
+            // Kept from the game, but your finger still did it: the auto clicker and G tapping go by that.
+            Post(() => OwnLeftButton?.Invoke(message == LeftDown));
+            return true;
+        }
+        if (message is MiddleDown or MiddleUp or SideDown or SideUp && own)
+        {
+            var button = new MacroKey(message is MiddleDown or MiddleUp ? MacroKeys.MiddleButton
+                : (data.Data >> 16) == 1 ? MacroKeys.SideButton1 : MacroKeys.SideButton2, false);
+            var down = message is MiddleDown or SideDown;
+            if (!down && _blocked.Remove(button)) return true;
+            if (down && _blocked.Contains(button)) return true;
+            if (down && ShouldBlock is { } shouldBlock && Ask(() => shouldBlock(button)))
+            {
+                _blocked.Add(button);
+                Post(() => OwnKeyPressed?.Invoke(button));
+                return true;
+            }
+            if (down) Post(() => OwnKeyPressed?.Invoke(button));
+        }
+        if (message == RightUp) Post(() => RightReleased?.Invoke());
+        if (message is LeftDown or RightDown)
+        {
+            var point = data.At;
+            Post(() => Clicked?.Invoke(point.X, point.Y, message == RightDown));
+        }
+        // After the click above, so that it has been dealt with first.
+        if (message is LeftDown or LeftUp && own) Post(() => OwnLeftButton?.Invoke(message == LeftDown));
+        return false;
     }
 
     public void Dispose()
     {
-        Native.UnhookWindowsHookEx(_keyboard);
-        Native.UnhookWindowsHookEx(_mouse);
+        if (_threadId != 0) Native.PostThreadMessage(_threadId, Quit, IntPtr.Zero, IntPtr.Zero);
+        _thread.Join(1000);
     }
 }

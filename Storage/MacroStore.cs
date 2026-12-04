@@ -26,13 +26,21 @@ public class MacroStore
 
     public ShieldSettings Shield { get; set; } = new();
 
+    public BackfireSettings Backfire { get; set; } = new();
+
     /// <summary>A key that clicks the game's Menu button. It works with the macros off.</summary>
     public MenuSettings Menu { get; set; } = new();
+
+    /// <summary>A key that brings the app's window to the front, from any program. F8 to begin with.</summary>
+    public MacroKey FrontKey { get; set; } = new(0x42, false);
+
+    public bool BringsToFront(MacroKey key) => FrontKey.IsSet && key == FrontKey;
 
     /// <summary>Why a key is taken by another of these, or null. <paramref name="except"/> is what is being set.</summary>
     public string? UsedBy(MacroKey key, object except)
     {
         if (Macros.FirstOrDefault(m => m.Key == key && m != except) is { } macro) return $"\"{macro.Name}\" uses that key.";
+        if (except is not nameof(FrontKey) && BringsToFront(key)) return "The key that brings the app forward uses that (App page).";
         if (except != Clicker && Clicker.Toggles(key)) return "The auto clicker's on/off key uses that.";
         return except != Menu && Menu.Opens(key) ? "Auto menu uses that key." : null;
     }
@@ -53,7 +61,7 @@ public class MacroStore
         {
             try
             {
-                store = JsonSerializer.Deserialize<MacroStore>(File.ReadAllText(FilePath), Options);
+                store = JsonSerializer.Deserialize<MacroStore>(SettingsFile.Read(FilePath), Options);
             }
             catch (JsonException)
             {
@@ -68,6 +76,7 @@ public class MacroStore
         store.Clicker ??= new ClickerSettings();
         store.Running ??= new RunSettings();
         store.Shield ??= new ShieldSettings();
+        store.Backfire ??= new BackfireSettings();
         store.Menu ??= new MenuSettings();
         store.Shield.Upgrade();
         store.Upgrade();
@@ -91,7 +100,10 @@ public class MacroStore
     {
         if (Defaults < 1 && StepDelayMs == 40) StepDelayMs = 20;
         if (Defaults < 2) AdoptMenuMacro();
-        Defaults = 2;
+        // The new key must not take over one you already use for something else.
+        if (Defaults < 3 && (UsedBy(FrontKey, nameof(FrontKey)) is not null || FrontKey == InventoryKey || FrontKey == ShiftLockKey))
+            FrontKey = default;
+        Defaults = 3;
     }
 
     // A macro that only clicked Menu is now the Auto menu setting: it keeps its key and whether it was on.

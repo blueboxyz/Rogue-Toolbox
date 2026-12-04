@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application
                 MessageBoxButton.OK, MessageBoxImage.Information);
             Environment.Exit(0);
         }
+        GuardAgainstCrashes();
         base.OnStartup(e);
 
 #if SELFUPDATE
@@ -48,8 +49,52 @@ public partial class App : System.Windows.Application
             Shutdown();
             return;
         }
-        MainWindow = new MainWindow();
+        try
+        {
+            MainWindow = new MainWindow();
+        }
+        catch (SettingsFileBusyException ex)
+        {
+            // Starting with empty settings would save them over yours, so nothing is started.
+            DiagnosticLog.Problem($"settings file busy at start: {ex.FilePath}: {ex.InnerException?.Message}");
+            MessageBox.Show($"{ex.Message}\n\nNothing was changed. Start Rogue Toolbox again in a moment.",
+                "Rogue Toolbox", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown();
+            return;
+        }
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         MainWindow.Show();
+    }
+
+    // An error nothing else caught must not leave a key held in the game, and must leave a trace.
+    private void GuardAgainstCrashes()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var guard = new CrashGuard(DiagnosticLog.Problem, InputSender.ReleaseAll, () => clock.Elapsed);
+        var closing = false;
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            if (closing) return;
+            if (guard.Handle(args.Exception, "error", fatal: false))
+            {
+                (MainWindow as MainWindow)?.ShowProblem(args.Exception.Message);
+                return;
+            }
+            closing = true;
+            MessageBox.Show($"Rogue Toolbox keeps running into errors, so it will close.\n\n{args.Exception.Message}\n\n" +
+                            $"Details are in {DiagnosticLog.FilePath}", "Rogue Toolbox", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        };
+        // On another thread nothing can be saved: the app ends, but lets go of the keys first.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            guard.Handle(args.ExceptionObject as Exception ?? new Exception(args.ExceptionObject?.ToString()), "fatal error", fatal: true);
+        // Nobody waited for that task: only worth writing down.
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            DiagnosticLog.Problem($"unobserved task: {args.Exception.InnerException ?? args.Exception}");
+            args.SetObserved();
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => InputSender.ReleaseAll();
     }
 }
