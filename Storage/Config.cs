@@ -18,6 +18,9 @@ public class Config
     public bool M2Timers { get; set; }
     public bool PerfectBlockTimer { get; set; }
 
+    /// <summary>The frame and the equipped spell's casting ranges drawn on the mana bar.</summary>
+    public bool ManaMarks { get; set; } = true;
+
     /// <summary>Write the seconds left on the bars.</summary>
     public bool ShowSeconds { get; set; }
 

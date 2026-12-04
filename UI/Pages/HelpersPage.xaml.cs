@@ -117,7 +117,14 @@ public partial class HelpersPage : UserControl
         if (sure == MessageBoxResult.OK) DriverRequested?.Invoke(true);
     }
 
-    private void UninstallDriver(object sender, RoutedEventArgs e) => DriverRequested?.Invoke(false);
+    private void UninstallDriver(object sender, RoutedEventArgs e)
+    {
+        var sure = MessageBox.Show(Window.GetWindow(this)!,
+            "This uninstalls the Interception driver. Windows will ask you to allow it, and it is gone after a restart." + Gap
+            + "Other programs that use Interception stop working too.",
+            "Uninstall click blocking", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (sure == MessageBoxResult.OK) DriverRequested?.Invoke(false);
+    }
 
     private void BackfireChanged(object sender, RoutedEventArgs e)
     {

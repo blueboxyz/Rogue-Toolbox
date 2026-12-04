@@ -308,7 +308,7 @@ public partial class MainWindow : Window
 
     private void UpdateManaOverlay()
     {
-        if (_mana.Bar is not { } bar || !_scanner.HotbarVisible)
+        if (!_config.ManaMarks || _mana.Bar is not { } bar || !_scanner.HotbarVisible)
         {
             _manaOverlay.Conceal();
             return;

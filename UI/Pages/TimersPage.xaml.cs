@@ -20,6 +20,7 @@ public partial class TimersPage : UserControl
         M2TimersBox.IsChecked = config.M2Timers;
         PerfectBlockBox.IsChecked = config.PerfectBlockTimer;
         SecondsBox.IsChecked = config.ShowSeconds;
+        ManaMarksBox.IsChecked = config.ManaMarks;
         CooldownTimersBox.IsChecked = config.CooldownTimers;
         SnapTimersBox.IsChecked = config.SnapTimers;
         OneSnapBox.IsChecked = config.OneSnapTimer;
@@ -36,6 +37,7 @@ public partial class TimersPage : UserControl
         _config.M2Timers = M2TimersBox.IsChecked == true;
         _config.PerfectBlockTimer = PerfectBlockBox.IsChecked == true;
         _config.ShowSeconds = SecondsBox.IsChecked == true;
+        _config.ManaMarks = ManaMarksBox.IsChecked == true;
         _config.CooldownTimers = CooldownTimersBox.IsChecked == true;
         _config.SnapTimers = SnapTimersBox.IsChecked == true;
         _config.OneSnapTimer = OneSnapBox.IsChecked == true;

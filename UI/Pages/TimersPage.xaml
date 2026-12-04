@@ -10,6 +10,8 @@
                 <CheckBox x:Name="SnapTimersBox" Content="Snap timers" Margin="0,6,0,0" Click="OptionChanged"/>
                 <CheckBox x:Name="OneSnapBox" Content="One snap timer above the hotbar instead of on each spell" Margin="0,6,0,0" Click="OptionChanged"/>
                 <CheckBox x:Name="SecondsBox" Content="Show seconds on the timers" Margin="0,6,0,0" Click="OptionChanged"/>
+                <CheckBox x:Name="ManaMarksBox" Content="Casting ranges on the mana bar" Margin="0,6,0,0" Click="OptionChanged"
+                          ToolTip="The frame on the mana bar and the equipped spell's ranges. Anti backfire works with them hidden too."/>
                 <TextBlock Text="Hidden timers are still tracked." Style="{DynamicResource Note}"/>
             </StackPanel>
         </Border>

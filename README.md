@@ -105,6 +105,7 @@ line-up outlines before the hotbar has been found.
 
 **Mana bar:** with a spell equipped, a frame goes over your mana bar with its casting ranges: light blue for a
 normal cast, dark blue for a snap cast. Where the two overlap, normal is on the left and snap on the right.
+"Casting ranges on the mana bar" on the Timers page hides it; anti backfire still uses the ranges.
 
 **Reading the timers:** a bar drains over the slot as time runs out. Red is a cooldown, grey a move that is
 still starting up (Hyper Body, 1.5s), green an effect that is still running, amber an M2 cooldown, and blue
@@ -275,7 +276,9 @@ held back, and clicks go through as usual. The Helpers page says which it is.
 The driver comes with the app (`Drivers/`: Interception v1.0.1's installer and library, unchanged; licence in
 `THIRD-PARTY-LICENSES.md`). **Install click blocking** on the Helpers page runs its installer: Windows asks you to
 allow it, and the driver starts after a restart. **Uninstall click blocking** takes it off again, also after a
-restart. Both files are checked against SHA-256 fingerprints written into the app (`Platform/DriverSetup.cs`)
+restart, after warning that other programs using Interception stop working too. Several macro tools install
+Interception, so a PC may have it already: the page then says click blocking is ready and that the driver was not
+installed from the app, and `diagnostics.log` records the driver file and its date. Both files are checked against SHA-256 fingerprints written into the app (`Platform/DriverSetup.cs`)
 before the installer is run or the library loaded; a changed file is refused. A new Interception version needs
 new fingerprints there.
 

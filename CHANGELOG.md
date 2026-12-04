@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.9
+
+### Added
+- A switch for the casting ranges on the mana bar ("Casting ranges on the mana bar" on the Timers page).
+
+### Changed
+- Click blocking says when the Interception driver was already on the PC rather than installed from the app
+  (other programs install it too), and Uninstall warns that those programs stop working as well.
+
 ## 1.0.8
 
 ### Added

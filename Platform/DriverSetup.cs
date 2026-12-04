@@ -19,6 +19,20 @@ public static class DriverSetup
     public const string InstallerSha256 = "e137863a79da797f08e7a137280ff2a123809044a888fd75ce9c973198915abe";
     public const string LibrarySha256 = "ab88164c11b1b48488772d4c3bfaa4509d5b0ae9dbc5a691dc4f96f0260443c8";
 
+    // Written when this app installs the driver, and removed when it uninstalls it: Interception may also come
+    // with other programs (several macro tools use it), which would then see their driver taken away.
+    private static string Marker => AppFolder.File("driver-installed-by-app");
+
+    /// <summary>Whether this app installed the driver, rather than finding it already there.</summary>
+    public static bool InstalledByApp() => File.Exists(Marker);
+
+    /// <summary>The driver file Windows loads, and its date, for the diagnostic log. Null when there is none.</summary>
+    public static string? DriverFile()
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "mouse.sys");
+        return File.Exists(path) ? $"{path}, {File.GetLastWriteTime(path):yyyy-MM-dd}" : null;
+    }
+
     private const string MouseClass = @"SYSTEM\CurrentControlSet\Control\Class\{4D36E96F-E325-11CE-BFC1-08002BE10318}";
 
     /// <summary>Whether Windows has the driver set up on the mouse, running or waiting for a restart.</summary>
@@ -58,6 +72,12 @@ public static class DriverSetup
             return "Cancelled: Windows was not allowed to run the driver installer.";
         }
         if (Installed() != install) return $"The driver installer ran, but the driver is still {(install ? "not installed" : "installed")}.";
+        if (install)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Marker)!);
+            File.WriteAllText(Marker, DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+        }
+        else File.Delete(Marker);
         return null;
     }
 }

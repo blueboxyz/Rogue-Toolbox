@@ -80,14 +80,14 @@ internal static class WindowTests
         var (applied, saved) = (0, 0);
         var page = new TimersPage();
         page.Setup(config, () => applied++, () => saved++);
-        Check(saved == 0 && config.CooldownTimers && config.SnapTimers, "showing the timer settings changes nothing");
+        Check(saved == 0 && config.CooldownTimers && config.SnapTimers && config.ManaMarks, "showing the timer settings changes nothing");
         foreach (var name in new[] { "DodgeTimersBox", "M2TimersBox", "PerfectBlockBox", "SecondsBox", "OneSnapBox", "AssumeSnapBox",
-                     "CooldownTimersBox", "SnapTimersBox" })
+                     "CooldownTimersBox", "SnapTimersBox", "ManaMarksBox" })
             Tick(page, name);
         Type(page, "AssumedSnapSecondsBox", "7,5");
         Check(config is { DodgeTimers: true, M2Timers: true, PerfectBlockTimer: true, ShowSeconds: true, OneSnapTimer: true,
-            AssumeSnapCooldown: true, CooldownTimers: false, SnapTimers: false, AssumedSnapSeconds: 7.5 }, "every timer setting is written");
-        Check(saved == 8 && applied > 8, "timer ticks are saved and given to the tracker");
+            AssumeSnapCooldown: true, CooldownTimers: false, SnapTimers: false, ManaMarks: false, AssumedSnapSeconds: 7.5 }, "every timer setting is written");
+        Check(saved == 9 && applied > 9, "timer ticks are saved and given to the tracker");
     }
 
     private static void Helpers()
