@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+- Health sharing update speed (Roblox and sharing page): faster shows friends' health sooner, slower lets more Roblox
+  accounts share from one internet connection.
+
 ## 1.4.0
 
 ### Added

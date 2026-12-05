@@ -9,14 +9,23 @@ public partial class SharingPage : UserControl
 {
     private ShareSettings _settings = null!;
     private Action _changed = null!;
+    private Action? _rateChanged;
     private string _shown = "";
 
     public SharingPage() => InitializeComponent();
 
     /// <param name="changed">Called after Apply has written the settings.</param>
-    public void Setup(ShareSettings settings, Action changed)
+    /// <param name="rateChanged">Called when the update speed is moved: it takes effect at once, without Apply.</param>
+    public void Setup(ShareSettings settings, Action changed, Action rateChanged)
     {
-        (_settings, _changed) = (settings, changed);
+        _changed = changed;
+        // Setting the range moves the slider: the setting is only listened to once it is in place.
+        RateSlider.Minimum = ShareSettings.FewestUpdates;
+        RateSlider.Maximum = ShareSettings.MostUpdates;
+        RateSlider.Value = settings.UpdatesPerSecond;
+        _settings = settings;
+        ShowRate();
+        _rateChanged = rateChanged;
         ServerBox.Text = settings.Server;
         PasswordInput.Password = settings.Password;
         CodeBox.Text = settings.Code;
@@ -57,6 +66,22 @@ public partial class SharingPage : UserControl
             row.Children.Add(box);
             InstancePanel.Children.Add(row);
         }
+    }
+
+    private void RateChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_settings is null) return;   // while it is being set up
+        _settings.UpdatesPerSecond = e.NewValue;
+        ShowRate();
+        _rateChanged?.Invoke();
+    }
+
+    private void ShowRate()
+    {
+        var rate = _settings.UpdatesPerSecond;
+        var windows = ShareSettings.WindowsAt(rate);
+        RateText.Text = $"{rate:0.#} updates a second · "
+                        + (windows == 1 ? "1 Roblox window" : $"up to {windows} Roblox windows") + " per internet connection";
     }
 
     private void NewCode(object sender, RoutedEventArgs e) => CodeBox.Text = ShareKeys.NewCode();

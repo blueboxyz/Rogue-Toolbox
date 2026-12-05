@@ -10,7 +10,7 @@ public partial class MainWindow
     private readonly InstanceSessions _instanceSessions = new();
     private readonly OverlayWindow _allyOverlay = new();
     private readonly HealthReader _healthReader = new();
-    private readonly DispatcherTimer _shareTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly DispatcherTimer _shareTimer = new();
     private readonly DispatcherTimer _instanceTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private HealthShare _share = null!;
     private ShareClient? _shareClient;
@@ -25,7 +25,12 @@ public partial class MainWindow
         {
             SaveConfig();
             ApplySharing();
+        }, () =>
+        {
+            SetShareInterval();
+            SaveConfig();
         });
+        SetShareInterval();
         _share = new HealthShare(_healthReader.ReadAsync,
             update => _shareClient?.SendAsync(update) ?? Task.FromResult(new ShareResult(null, "off")));
         _shareTimer.Tick += (_, _) =>
@@ -48,6 +53,8 @@ public partial class MainWindow
             _allyOverlay.Close();
         };
     }
+
+    private void SetShareInterval() => _shareTimer.Interval = TimeSpan.FromSeconds(1 / _config.Share.UpdatesPerSecond);
 
     private async void RefreshInstances()
     {

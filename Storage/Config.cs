@@ -75,6 +75,7 @@ public class Config
         config ??= new Config();
         config.Bar ??= new BarLayout();
         config.Share ??= new ShareSettings();
+        config.Share.Clamp();
         config.Sizes ??= new UiSizes();
         config.Sizes.Clamp();
         config.OwnPrices ??= "";
