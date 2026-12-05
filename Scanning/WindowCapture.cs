@@ -18,8 +18,11 @@ public sealed unsafe class WindowCapture : IDisposable
 {
     private readonly IntPtr _window;
     private readonly object _lock = new();   // the graphics context may only be used by one thread at a time
-    private IntPtr _device, _context, _staging;
-    private int _stagingWidth, _stagingHeight;
+    private IntPtr _device, _context;
+    // One readable texture for each size asked for. The hotbar, the mana bar and the rest take turns many times
+    // a second, and making a texture anew each time is work for the graphics driver.
+    private readonly List<(int Width, int Height, IntPtr Texture)> _staging = [];   // the least recently used first
+    private const int StagingKept = 8;
     private IDirect3DDevice? _winrtDevice;
     private Direct3D11CaptureFramePool? _pool;
     private GraphicsCaptureSession? _session;
@@ -129,16 +132,16 @@ public sealed unsafe class WindowCapture : IDisposable
         var source = _latest!.Surface.As<IDirect3DDxgiInterfaceAccess>().GetInterface(ref textureId);
         try
         {
-            if (_staging == IntPtr.Zero || width != _stagingWidth || height != _stagingHeight) MakeStaging(width, height);
+            var staging = Staging(width, height);
 
             var box = new Box { Left = left, Top = top, Front = 0, Right = left + width, Bottom = top + height, Back = 1 };
             var copy = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, uint, uint, uint, IntPtr, uint, Box*, void>)Method(_context, 46);
-            copy(_context, _staging, 0, 0, 0, 0, source, 0, &box);
+            copy(_context, staging, 0, 0, 0, 0, source, 0, &box);
 
             Mapped mapped;
             var map = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, Mapped*, int>)Method(_context, 14);
             const int ForReading = 1;
-            Marshal.ThrowExceptionForHR(map(_context, _staging, 0, ForReading, 0, &mapped));
+            Marshal.ThrowExceptionForHR(map(_context, staging, 0, ForReading, 0, &mapped));
             try
             {
                 // Straight from the graphics card's rows into borrowed memory: one copy.
@@ -150,7 +153,7 @@ public sealed unsafe class WindowCapture : IDisposable
             finally
             {
                 var unmap = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, void>)Method(_context, 15);
-                unmap(_context, _staging, 0);
+                unmap(_context, staging, 0);
             }
         }
         finally
@@ -159,11 +162,24 @@ public sealed unsafe class WindowCapture : IDisposable
         }
     }
 
-    /// <summary>A texture the processor is allowed to read.</summary>
-    private void MakeStaging(int width, int height)
+    /// <summary>The kept texture of this size, or a new one in place of the one unused longest.</summary>
+    private IntPtr Staging(int width, int height)
     {
-        if (_staging != IntPtr.Zero) Marshal.Release(_staging);
-        _staging = IntPtr.Zero;
+        var at = _staging.FindIndex(s => s.Width == width && s.Height == height);
+        var found = at >= 0 ? _staging[at] : (Width: width, Height: height, Texture: MakeStaging(width, height));
+        if (at >= 0) _staging.RemoveAt(at);
+        else if (_staging.Count >= StagingKept)
+        {
+            Marshal.Release(_staging[0].Texture);
+            _staging.RemoveAt(0);
+        }
+        _staging.Add(found);
+        return found.Texture;
+    }
+
+    /// <summary>A texture the processor is allowed to read.</summary>
+    private IntPtr MakeStaging(int width, int height)
+    {
         var description = new TextureDescription
         {
             Width = width, Height = height, MipLevels = 1, ArraySize = 1,
@@ -172,7 +188,7 @@ public sealed unsafe class WindowCapture : IDisposable
         var create = (delegate* unmanaged[Stdcall]<IntPtr, TextureDescription*, IntPtr, IntPtr*, int>)Method(_device, 5);
         IntPtr texture;
         Marshal.ThrowExceptionForHR(create(_device, &description, IntPtr.Zero, &texture));
-        (_staging, _stagingWidth, _stagingHeight) = (texture, width, height);
+        return texture;
     }
 
     /// <summary>The address of a COM object's method, by its position in the interface.</summary>
@@ -188,7 +204,7 @@ public sealed unsafe class WindowCapture : IDisposable
             _latest?.Dispose();
             _pool?.Dispose();
             _winrtDevice?.Dispose();
-            foreach (var pointer in new[] { _staging, _context, _device })
+            foreach (var pointer in _staging.Select(s => s.Texture).Append(_context).Append(_device))
                 if (pointer != IntPtr.Zero) Marshal.Release(pointer);
         }
     }

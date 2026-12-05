@@ -4,6 +4,7 @@ namespace RogueToolbox;
 public static class BardNoteFinder
 {
     private const int Directions = 24;
+    private const int DarkMost = 75;   // none of the three colours of the rim is brighter
     private static readonly (double Cos, double Sin)[] Rays =
         [.. Enumerable.Range(0, Directions).Select(i => (Math.Cos(i * 2 * Math.PI / Directions), Math.Sin(i * 2 * Math.PI / Directions)))];
 
@@ -18,9 +19,10 @@ public static class BardNoteFinder
         for (var y = step; y < picture.Height - step; y += step)
             for (var x = step; x < picture.Width - step; x += step)
             {
-                if (!Light(picture, x, y) || found.Any(n => Near(n, x, y)) || !RimBothSides(picture, x, y)) continue;
+                // Asked for tens of thousands of points a look, 60 times a second: nothing here makes new memory.
+                if (!Light(picture, x, y) || NearAny(found, x, y) || !RimBothSides(picture, x, y)) continue;
                 if (++tries > MostTries) return found;
-                if (TryNote(picture, x, y) is { } note && !found.Any(n => Near(n, note.X, note.Y))) found.Add(note);
+                if (TryNote(picture, x, y) is { } note && !NearAny(found, note.X, note.Y)) found.Add(note);
             }
         return found;
     }
@@ -30,14 +32,38 @@ public static class BardNoteFinder
     {
         var most = picture.Height * 0.25;
         var run = Math.Max(3, (int)(picture.Height * 0.004));
-        return WalkToDark(picture, x, y, 1, 0, most, run) is not null && WalkToDark(picture, x, y, -1, 0, most, run) is not null;
+        return DarkAlongRow(picture, x, y, 1, most, run) && DarkAlongRow(picture, x, y, -1, most, run);
+    }
+
+    // WalkToDark straight left or right, without the arithmetic: this is most of what a look costs.
+    private static bool DarkAlongRow(Picture picture, int x, int y, int towards, double most, int run)
+    {
+        var bytes = picture.Bytes;
+        int row = y * picture.Stride, width = picture.Width;
+        var count = 0;
+        for (var d = 0; d < most; d++)
+        {
+            var column = x + towards * d;
+            if ((uint)column >= (uint)width) return false;   // nothing outside the picture is dark
+            var at = row + column * 4;
+            if (bytes[at] <= DarkMost && bytes[at + 1] <= DarkMost && bytes[at + 2] <= DarkMost)
+            {
+                if (++count >= run) return true;
+            }
+            else count = 0;
+        }
+        return false;
     }
 
     // Notes may overlap a lot, so only the middle of one already found is passed over.
-    private static bool Near(BardNote note, double x, double y)
+    private static bool NearAny(List<BardNote> found, double x, double y)
     {
-        double dx = x - note.X, dy = y - note.Y;
-        return dx * dx + dy * dy < note.Inner * note.Inner * 0.36;
+        foreach (var note in found)
+        {
+            double dx = x - note.X, dy = y - note.Y;
+            if (dx * dx + dy * dy < note.Inner * note.Inner * 0.36) return true;
+        }
+        return false;
     }
 
     private static BardNote? TryNote(Picture picture, int seedX, int seedY)
@@ -48,17 +74,21 @@ public static class BardNoteFinder
 
         // Rays from a point inside the disk to the inner edge of the rim give its circle; once more from that centre.
         double cx = seedX, cy = seedY, inner = 0;
+        Span<(double X, double Y)> edges = stackalloc (double, double)[Directions];
+        Span<(double X, double Y)> near = stackalloc (double, double)[Directions];
         for (var round = 0; round < 3; round++)
         {
-            var edges = new List<(double X, double Y)>();
+            var count = 0;
             foreach (var (cos, sin) in Rays)
                 if (WalkToDark(picture, cx, cy, cos, sin, largest * 2, darkRun) is { } d)
-                    edges.Add((cx + cos * d, cy + sin * d));
-            if (edges.Count < Directions / 3) return null;
-            if (FitCircle(edges) is not { } circle) return null;
+                    edges[count++] = (cx + cos * d, cy + sin * d);
+            if (count < Directions / 3) return null;
+            if (FitCircle(edges[..count]) is not { } circle) return null;
             // Rays that hit something else (the number, another note) are left out, then fitted again.
-            var near = edges.Where(e => Math.Abs(Distance(e, circle.X, circle.Y) - circle.R) < circle.R * 0.1).ToList();
-            if (near.Count < Directions / 3 || FitCircle(near) is not { } better) return null;
+            var kept = 0;
+            foreach (var e in edges[..count])
+                if (Math.Abs(Distance(e, circle.X, circle.Y) - circle.R) < circle.R * 0.1) near[kept++] = e;
+            if (kept < Directions / 3 || FitCircle(near[..kept]) is not { } better) return null;
             (cx, cy, inner) = better;
         }
         if (inner < smallest || inner > largest) return null;
@@ -116,10 +146,15 @@ public static class BardNoteFinder
     /// <summary>How far along the ray a dark stretch at least <paramref name="run"/> long starts.</summary>
     private static double? WalkToDark(Picture picture, double x, double y, double cos, double sin, double most, int run)
     {
+        var bytes = picture.Bytes;
+        int width = picture.Width, height = picture.Height, stride = picture.Stride;
         var count = 0;
         for (var d = 0; d < most; d++)
         {
-            if (Dark(picture, x + cos * d, y + sin * d))
+            // Dark(), written out: the rays of every circle tried come through here.
+            int px = (int)(x + cos * d), py = (int)(y + sin * d), at = py * stride + px * 4;
+            if ((uint)px < (uint)width && (uint)py < (uint)height
+                && bytes[at] <= DarkMost && bytes[at + 1] <= DarkMost && bytes[at + 2] <= DarkMost)
             {
                 if (++count >= run) return d - run + 1;
             }
@@ -129,9 +164,16 @@ public static class BardNoteFinder
     }
 
     /// <summary>The circle closest to the points (Kåsa's least squares fit).</summary>
-    private static (double X, double Y, double R)? FitCircle(List<(double X, double Y)> points)
+    private static (double X, double Y, double R)? FitCircle(ReadOnlySpan<(double X, double Y)> points)
     {
-        double mx = points.Average(p => p.X), my = points.Average(p => p.Y);
+        double mx = 0, my = 0;
+        foreach (var (px, py) in points)
+        {
+            mx += px;
+            my += py;
+        }
+        mx /= points.Length;
+        my /= points.Length;
         double suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
         foreach (var (px, py) in points)
         {
@@ -143,7 +185,7 @@ public static class BardNoteFinder
         if (Math.Abs(det) < 1e-9) return null;
         double a = (suuu + suvv) / 2, b = (svvv + svuu) / 2;
         double uc = (a * svv - b * suv) / det, vc = (b * suu - a * suv) / det;
-        return (uc + mx, vc + my, Math.Sqrt(uc * uc + vc * vc + (suu + svv) / points.Count));
+        return (uc + mx, vc + my, Math.Sqrt(uc * uc + vc * vc + (suu + svv) / points.Length));
     }
 
     // The disk is near white with a slight warm tint; the ground behind is green, with little blue.
@@ -160,7 +202,7 @@ public static class BardNoteFinder
         var (x, y) = ((int)fx, (int)fy);
         if (x < 0 || y < 0 || x >= p.Width || y >= p.Height) return false;
         var (r, g, b) = Rgb(p, x, y);
-        return Math.Max(r, Math.Max(g, b)) <= 75;
+        return r <= DarkMost && g <= DarkMost && b <= DarkMost;
     }
 
     private static bool White(Picture p, int x, int y)

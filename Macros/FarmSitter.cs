@@ -31,29 +31,11 @@ internal sealed class FarmSitter(HotbarScanService scanner, InventoryWatcher inv
     }
 
     // The mouse is borrowed for the click and put back, as you may be using it elsewhere.
-    private async Task<string?> ClickAsync(CancellationToken stop)
+    private Task<string?> ClickAsync(CancellationToken stop)
     {
-        if (!canAct()) return "the game is not in front";
-        var was = sender.Cursor;
         var area = GameWindow.Area();
-        sender.HoldMouse(true);
-        try
-        {
-            sender.MoveTo(new Point(area.X + area.Width / 2, area.Y + area.Height * 45 / 100));
-            await sender.Sent();
-            await Task.Delay(100, stop);
-            if (!canAct()) return "the game is not in front";
-            if (!GameWindow.IsUnderMouse()) return "another window covers the game where it clicks";
-            await sender.ClickAsync(false, 40);
-            await Task.Delay(100, stop);
-            return null;
-        }
-        finally
-        {
-            sender.MoveTo(was);
-            await sender.Sent();
-            sender.HoldMouse(false);
-        }
+        return GameClick.AtAsync(sender, new Point(area.X + area.Width / 2, area.Y + area.Height * 45 / 100), canAct,
+            exact: false, putBack: true, stop);
     }
 
     private async Task<string?> FromInventoryAsync(CancellationToken stop)

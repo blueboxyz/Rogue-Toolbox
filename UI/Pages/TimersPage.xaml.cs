@@ -30,6 +30,50 @@ public partial class TimersPage : UserControl
         _apply();
     }
 
+    private Config? _worth;   // null while it is being filled in
+    private Action _worthChanged = null!;
+
+    public void SetupWorth(Config config, Action changed)
+    {
+        _worthChanged = changed;
+        AppraiseBox.IsChecked = config.Appraise;
+        SmithBox.SelectedIndex = Math.Clamp((int)config.Smith, 0, 2);
+        OwnPricesBox.Text = config.OwnPrices;
+        ShowProblem(config.OwnPrices);
+        _worth = config;
+    }
+
+    public void ShowWorth(string text) => WorthText.Text = text;
+
+    private void WorthChanged(object sender, RoutedEventArgs e)
+    {
+        if (_worth is null) return;
+        _worth.Appraise = AppraiseBox.IsChecked == true;
+        _worthChanged();
+    }
+
+    private void SmithChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_worth is null) return;
+        _worth.Smith = (SmithRank)SmithBox.SelectedIndex;
+        _worthChanged();
+    }
+
+    private void PricesTyped(object sender, TextChangedEventArgs e)
+    {
+        if (_worth is null) return;
+        _worth.OwnPrices = OwnPricesBox.Text;
+        ShowProblem(OwnPricesBox.Text);
+        _worthChanged();
+    }
+
+    private void ShowProblem(string own)
+    {
+        var line = PriceList.Problem(own);
+        PriceProblem.Text = line is null ? "" : $"Can't read this line: {line}";
+        PriceProblem.Visibility = line is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void OptionChanged(object sender, RoutedEventArgs e)
     {
         if (_config is null) return;

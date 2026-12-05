@@ -12,7 +12,13 @@ public class OverlayWindow : Window
     private IntPtr _handle;
     private List<SlotBox> _shown = [];
     private Int32Rect _area;
-    private long _placedAt;
+    private long _placedAt, _drawnAt;
+
+    /// <summary>
+    /// How soon after a redraw bars that have only drained are drawn again: about 30 times a second. Every redraw
+    /// of a see-through window is the whole of it again, which is most of what the app costs while timers run.
+    /// </summary>
+    private const int DrainEveryMs = 30;
 
     public OverlayWindow()
     {
@@ -69,13 +75,36 @@ public class OverlayWindow : Window
         // Now and then put the window back where it belongs and on top, in case something moved it behind.
         if (IsVisible && area == _area && Environment.TickCount64 - _placedAt > 1000) Place(area);
         // Most frames change nothing; redrawing only when something does keeps this cheap.
-        if (IsVisible && area == _area && _shown.SequenceEqual(boxes)) return;
+        if (IsVisible && area == _area)
+        {
+            if (_shown.SequenceEqual(boxes)) return;
+            // A bar or its seconds moving on can wait a moment; anything else is drawn at once.
+            if (Environment.TickCount64 - _drawnAt < DrainEveryMs && OnlyDrained(_shown, boxes)) return;
+        }
+        _drawnAt = Environment.TickCount64;
+        Redraws++;
         _shown = [.. boxes];
         if (!IsVisible) Show();
 
         if (area != _area) Place(area);
         _surface.Boxes = boxes.Select(b => b with { Rect = new Int32Rect(b.Rect.X - area.X, b.Rect.Y - area.Y, b.Rect.Width, b.Rect.Height) }).ToList();
         _surface.InvalidateVisual();
+    }
+
+    /// <summary>How many times it has been drawn anew. Used for testing.</summary>
+    public int Redraws { get; private set; }
+
+    /// <summary>True when the same boxes are in the same places and only how full they are, or their text, differs.</summary>
+    public static bool OnlyDrained(IReadOnlyList<SlotBox> before, IReadOnlyList<SlotBox> after)
+    {
+        if (before.Count != after.Count) return false;
+        for (var i = 0; i < before.Count; i++)
+        {
+            SlotBox a = before[i], b = after[i];
+            // A bar that fills up again is a new timer, and a health bar is news: neither waits.
+            if (b.Part > a.Part || a.Style is BoxStyle.Ally || a with { Part = b.Part, Label = b.Label } != b) return false;
+        }
+        return true;
     }
 
     private void Place(Int32Rect area)
@@ -124,6 +153,7 @@ public class OverlayWindow : Window
                     case BoxStyle.Tag or BoxStyle.SnapTag: DrawTag(context, rect, box); break;
                     case BoxStyle.Mana: DrawRange(context, rect, box); break;
                     case BoxStyle.Ally: DrawAlly(context, rect, box); break;
+                    case BoxStyle.Worth: DrawWorth(context, rect, box); break;
                     case BoxStyle.ManaFrame: DrawManaFrame(context, rect, box.Scale); break;
                     default:
                         context.DrawRectangle(null, new Pen(OverlayTheme.Gold, 2), rect);
@@ -152,6 +182,16 @@ public class OverlayWindow : Window
             context.DrawRectangle(Missing, null, inner);
             context.DrawRectangle(Health, null, new Rect(inner.X, inner.Y, inner.Width * Math.Clamp(box.Part, 0, 1), inner.Height));
             context.DrawRectangle(null, new Pen(OverlayTheme.Gold, 1), Rect.Inflate(inner, 0.5 * s, 0.5 * s));
+        }
+
+        private static readonly Brush Gain = OverlayTheme.Solid(0xFF, 0x6F, 0xE0, 0x5A);
+
+        private static void DrawWorth(DrawingContext context, Rect rect, SlotBox box)
+        {
+            var text = Text(box.Label, 15 * box.Scale, Gain);
+            var at = new Point(rect.X, rect.Y + (rect.Height - text.Height) / 2);
+            context.DrawGeometry(null, new Pen(OverlayTheme.Shadow, 3) { LineJoin = PenLineJoin.Round }, text.BuildGeometry(at));
+            context.DrawText(text, at);
         }
 
         private static void DrawRange(DrawingContext context, Rect rect, SlotBox box)

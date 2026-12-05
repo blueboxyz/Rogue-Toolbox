@@ -6,6 +6,11 @@ public class RunSettings
     /// <summary>Double tap A, S or D to run that way.</summary>
     public bool Directions { get; set; }
 
+    /// <summary>Which double taps count, while <see cref="Directions"/> is on.</summary>
+    public bool TapA { get; set; } = true;
+    public bool TapS { get; set; } = true;
+    public bool TapD { get; set; } = true;
+
     /// <summary>Pressing F while running blocks without stopping the run.</summary>
     public bool BlockRun { get; set; }
 

@@ -1,0 +1,47 @@
+<UserControl x:Class="RogueToolbox.PotionsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Potion maker" Style="{DynamicResource PageTitle}"/>
+            <local:InfoIcon Text="Stand at a cauldron and press Start. A banner over the game asks you to click the water and then the stirring stick. After that it takes each ingredient from the hotbar or inventory, puts it in, stirs, and repeats."/>
+        </StackPanel>
+        <TextBlock Text="Presses keys and clicks by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="Potion" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="PotionBox" Width="220" Margin="8,0,16,0" AutomationProperties.Name="Potion" SelectionChanged="PotionChanged"/>
+                    <TextBlock Text="How many (1-99)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="AmountBox" Width="50" Margin="8,0,0,0" TextChanged="AmountChanged"/>
+                </WrapPanel>
+                <TextBlock x:Name="OrderText" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <TextBlock x:Name="NeedText" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="StartButton" Content="Start" MinWidth="110" Style="{DynamicResource Primary}" Click="StartClicked"/>
+                    <TextBlock Text="Keep camera still, Shiftlock off. Escape stops it" Style="{DynamicResource Note}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <local:InfoIcon Text="Escape in Roblox or in this app. It also stops if you switch away from Roblox, resize it, or an ingredient runs out."/>
+                </WrapPanel>
+                <TextBlock x:Name="StateText" TextWrapping="Wrap" Margin="0,8,0,0" Text="Not running."/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="Your own recipes" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Ingredients are added in the order written, one click each. “2 Name” or “Name x2” adds it twice in a row. Write ingredient names as the game does. A line named like a built-in potion replaces it."/>
+                </StackPanel>
+                <TextBlock Text="One potion to a line:  Potion name: First ingredient, 2 Second ingredient, Third" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <TextBox x:Name="RecipesBox" AcceptsReturn="True" MinLines="5" MaxLines="14" VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top" AutomationProperties.Name="Recipes" TextChanged="RecipesChanged"/>
+                <TextBlock x:Name="RecipeNote" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <WrapPanel Margin="0,10,0,0">
+                    <TextBlock Text="Pause after each ingredient (ms, 20-3000)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="PauseBox" Width="56" Margin="8,0,0,0" TextChanged="PauseChanged"/>
+                    <local:InfoIcon Text="Shorter is faster. Make it longer if the game misses ingredients."/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

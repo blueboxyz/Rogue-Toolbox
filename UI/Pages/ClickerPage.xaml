@@ -40,5 +40,12 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+        <!-- Outside the switch's options: the on/off key shows the tag with the clicker off too. -->
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel Orientation="Horizontal">
+                <local:SizePicker x:Name="TagSize"/>
+                <local:InfoIcon Text="The Auto click, Clicker on and Clicker off words in the game's bottom right corner."/>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

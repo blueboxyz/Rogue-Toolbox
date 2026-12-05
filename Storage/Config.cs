@@ -41,6 +41,15 @@ public class Config
 
     public ShareSettings Share { get; set; } = new();
 
+    public UiSizes Sizes { get; set; } = new();
+
+    /// <summary>Show what your things would sell for beside the silver counter.</summary>
+    public bool Appraise { get; set; }
+    public SmithRank Smith { get; set; }
+
+    /// <summary>Your own sell prices, one "Name: silver" to a line.</summary>
+    public string OwnPrices { get; set; } = "";
+
     private static readonly string FilePath = AppFolder.File("config.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -66,6 +75,9 @@ public class Config
         config ??= new Config();
         config.Bar ??= new BarLayout();
         config.Share ??= new ShareSettings();
+        config.Sizes ??= new UiSizes();
+        config.Sizes.Clamp();
+        config.OwnPrices ??= "";
         if (string.IsNullOrWhiteSpace(config.Share.Server)) config.Share.Server = ShareSettings.PublicServer;
         config.Profiles ??= [];
         if (config.Profiles.Count == 0) config.Profiles.Add(new Profile());

@@ -70,15 +70,32 @@ internal sealed class RunControls : IDisposable
     /// <summary>The same for the left mouse button.</summary>
     public bool InterceptLeft(bool down) => Pressed(RunKey.Click, down);
 
-    private bool Pressed(RunKey key, bool down)
+    /// <summary>The mana shield's F: sent in turn with the running keys, and a run is kept going.</summary>
+    public void Shield(bool down)
+    {
+        Follow();
+        var send = new List<RunStep>();
+        var mayRun = Allowed;
+        if (!mayRun) _assist.Stop(send);
+        _assist.ShieldBlock(down, mayRun && _mayStart(), send);
+        Queue(send);
+    }
+
+    private void Follow()
     {
         _assist.Directions = Settings.Directions;
+        (_assist.TapA, _assist.TapS, _assist.TapD) = (Settings.TapA, Settings.TapS, Settings.TapD);
         _assist.BlockRun = Settings.BlockRun;
         _assist.CastRun = Settings.CastRun;
         _assist.MoveStack = Settings.MoveStack;
-        _assist.AttackReady = key == RunKey.Click && down && Settings.MoveStack && _attackReady();
         _assist.WhenWalking = Settings.WhenWalking;
         _assist.DoubleTapMs = Settings.DoubleTapMs;
+    }
+
+    private bool Pressed(RunKey key, bool down)
+    {
+        Follow();
+        _assist.AttackReady = key == RunKey.Click && down && Settings.MoveStack && _attackReady();
         _assist.SpellReady = key == RunKey.Click && down && Settings.CastRun && _spellReady();
         var send = new List<RunStep>();
         // Followed even while switched off, so that what you hold is known when it is switched on.

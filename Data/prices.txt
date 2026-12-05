@@ -1,0 +1,33 @@
+# What merchants and blacksmiths pay, in silver, one to a line: Name: silver
+# From summaries of the Rogue Lineage fan wiki's Merchant and Blacksmith pages; not checked in game.
+# Any name starting with "Scroll" is a scroll.
+Vile Seed: 1
+Goblet: 3
+Old Ring: 6
+Old Amulet: 6
+Ring: 7
+Amulet: 8
+Opal: 9
+Ruby: 14
+Emerald: 14
+Sapphire: 14
+Diamond: 35
+Scroll: 15
+Shrieker Eye: 5
+Idol of the Forgotten: 8
+Ice Essence: 10
+Azael Horns: 35
+Phoenix Down: 100
+Rift Gem: 100
+
+# Forged weapons. A smith's bonus applies to what comes after this line.
+[weapons]
+Bronze Sword: 8
+Bronze Dagger: 5
+Bronze Spear: 7
+Steel Sword: 16
+Steel Dagger: 12
+Steel Spear: 14
+Mythril Sword: 26
+Mythril Dagger: 20
+Mythril Spear: 23

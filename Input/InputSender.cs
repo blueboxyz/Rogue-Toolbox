@@ -56,6 +56,12 @@ internal sealed class InputSender : IMacroInput, IClickInput
     public void MoveTo(Point screen)
     {
         InputDelayLog.Note($"app moved the mouse to {screen.X:0},{screen.Y:0}");
+        GlideTo(screen);
+    }
+
+    /// <summary>The same without a line in the delay log: the many small steps of a glide would fill it.</summary>
+    public void GlideTo(Point screen)
+    {
         InTurn(() =>
         {
             SetCursorPos((int)screen.X, (int)screen.Y);

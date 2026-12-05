@@ -6,7 +6,8 @@ namespace RogueToolbox;
 /// <param name="send">Presses (true) or lets go of the key with this scan code.</param>
 public sealed class ShieldPresser(ShieldSettings settings, Func<bool> mayRun, Func<bool> blocking, Action<int, bool> send)
 {
-    private const int FKey = 0x21, GKey = 0x22, TapMs = 50;
+    public const int FKey = 0x21;
+    private const int GKey = 0x22, TapMs = 50;
 
     private bool _raising;
 

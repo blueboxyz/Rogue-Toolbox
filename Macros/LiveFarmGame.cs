@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace RogueToolbox;
 
 /// <summary>
@@ -9,15 +7,8 @@ namespace RogueToolbox;
 internal sealed class LiveFarmGame(RobloxWindow roblox, InputSender sender, MacroRunner runner, FarmSitter sitter,
     MacroStore store, Action<bool> uncover) : IFarmGame, IDisposable
 {
-    private const int Restore = 9;
     private readonly GameCapture _capture = new(roblox.Handle);
-
-    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
-
     private IntPtr _back;   // what had the front before it was taken
-
-    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint from, uint to, bool attach);
-    [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
 
     private bool InFront => GameWindow.FocusedInstance() == roblox.ProcessId;
 
@@ -25,16 +16,7 @@ internal sealed class LiveFarmGame(RobloxWindow roblox, InputSender sender, Macr
     {
         if (InFront) return true;
         _back = Native.GetForegroundWindow();
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            if (Native.IsIconic(roblox.Handle)) ShowWindow(roblox.Handle, Restore);
-            await TakeFrontAsync(roblox.Handle, insist: attempt > 0);
-            for (var i = 0; i < 20 && !InFront; i++) await Task.Delay(50);
-            if (!InFront) continue;
-            await Task.Delay(300);   // for the game to notice it has the keyboard
-            if (InFront) return true;
-        }
-        return false;
+        return await ForegroundTaker.RobloxAsync(roblox, sender);
     }
 
     public async Task ReleaseAsync()
@@ -43,29 +25,7 @@ internal sealed class LiveFarmGame(RobloxWindow roblox, InputSender sender, Macr
         _back = IntPtr.Zero;
         // Only when Roblox still has the front: if you have gone somewhere else meanwhile, you stay there.
         if (back == IntPtr.Zero || back == roblox.Handle || !InFront) return;
-        await TakeFrontAsync(back, insist: false);
-    }
-
-    private async Task TakeFrontAsync(IntPtr window, bool insist)
-    {
-        // Windows only lets the process that sent the last input take the front.
-        sender.Nudge();
-        await sender.Sent();
-        Native.SetForegroundWindow(window);
-        if (!insist) return;
-        // Refused: share the input queue of whoever has the front for a moment, which lifts that.
-        var front = Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out _);
-        var own = Native.GetCurrentThreadId();
-        if (front == 0 || front == own || !AttachThreadInput(own, front, true)) return;
-        try
-        {
-            BringWindowToTop(window);
-            Native.SetForegroundWindow(window);
-        }
-        finally
-        {
-            AttachThreadInput(own, front, false);
-        }
+        await ForegroundTaker.TakeAsync(back, sender, insist: false);
     }
 
     public async Task<FarmLook?> LookAsync()

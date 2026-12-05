@@ -35,6 +35,25 @@ internal static class TabReader
         return slots.Any(s => s is null) ? Fuzzy(glyphs) ?? slots : slots;
     }
 
+    // The same digits as the thinner "x2" tabs under a stack draw them. Only these have been seen in the game.
+    private static readonly (int Value, string Shape)[] Thin =
+    [
+        (1, ".##./###./..#./..#./..#./..#./..#./####"),
+        (2, "####./#..#./...#./...#./..##./.##../##.../#####"),
+        (3, ".####/.#..#/....#/..##./....#/....#/##..#/.###."),
+        (8, ".####./.#..#./.#...#./.###./.#.##./.##.##/.#..#./.####."),
+    ];
+
+    /// <summary>The digit (0-9) a stack tab's shape looks most like, or null when none does clearly.</summary>
+    public static int? Digit(string glyph)
+    {
+        var ranked = Thin.Concat(Digits.Take(10).Select((shape, i) => (Value: (i + 1) % 10, shape)))
+            .GroupBy(t => t.Item1)
+            .Select(same => (Value: same.Key, Distance: same.Min(t => Roughly(glyph, t.Item2))))
+            .OrderBy(r => r.Distance).ToArray();
+        return ranked[0].Distance <= 10 && ranked[1].Distance > ranked[0].Distance ? ranked[0].Value : null;
+    }
+
     private static int?[] Exact(IReadOnlyList<string> glyphs)
     {
         var slots = new int?[glyphs.Count];

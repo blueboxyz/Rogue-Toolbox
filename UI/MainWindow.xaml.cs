@@ -28,7 +28,7 @@ public partial class MainWindow : Window
     private readonly DiagnosticLog _log = new();
     private readonly FrameLimiter _logs = new(2);
     private string _lastError = "";
-    private readonly RobloxSession _newestSession = RobloxSession.ForThisUser();
+    private readonly RobloxSession _newestSession = RobloxSession.ForThisUser(listInBackground: true);
     private RobloxSession _session;   // of the Roblox being played
     private readonly DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly FrameLimiter _scans = new(60);    // how often the hotbar is looked at
@@ -56,6 +56,8 @@ public partial class MainWindow : Window
         WireEvents();
         Status.Text = databaseWarning ?? configWarning ?? "Ready. Your hotbar is read automatically in game.";
         SetUpMacros();
+        SetUpSizes();
+        SetUpWorth();
         SetUpPerformance();
         SetUpSharing();
         SetUpClassRace();
@@ -94,7 +96,10 @@ public partial class MainWindow : Window
         _input.ResetRequested += _tracker.Reset;
         _input.Confirmed += () => _tracker.Confirm(_clock.Elapsed);
         _input.ScanRequested += () => _ = ScanAsync(requested: true);
-        _sessionTimer.Tick += (_, _) => RefreshSession();
+        _sessionTimer.Tick += (_, _) =>
+        {
+            using (InputDelayLog.Doing("reading Roblox's log")) RefreshSession();
+        };
         _watchTimer.Tick += (_, _) =>
         {
             var game = GameWindow.IsFocused();
@@ -121,6 +126,8 @@ public partial class MainWindow : Window
         _sessionTimer.Stop();
         StopFarm();
         CloseFarmTimer();
+        StopPotions();
+        ClosePotionBanner();
         _clicker.Release();
         _input.Dispose();
         _clickFilter.Dispose();
@@ -129,6 +136,8 @@ public partial class MainWindow : Window
         _overlay.Close();
         _manaOverlay.Close();
         _inventoryOverlay.Close();
+        _worthTick.Stop();
+        _worthOverlay.Close();
         _gameCapture.Dispose();
         InputSender.Drain();   // no key or button may be left down
         InputDelayLog.Stop();
@@ -241,6 +250,7 @@ public partial class MainWindow : Window
         {
             using (InputDelayLog.Doing("drawing the overlay")) UpdateOverlay();
             using (InputDelayLog.Doing("drawing the ally bars")) UpdateAllyOverlay();
+            UpdateWorthOverlay();
         }
         if (_logs.IsDue(_clock.Elapsed))
             using (InputDelayLog.Doing("writing the diagnostics log")) LogState();
@@ -283,12 +293,11 @@ public partial class MainWindow : Window
             ? OverlayBoxes.Build(ScreenSlots(), SlotList.KeyNames, Current, _tracker, _clock.Elapsed, AppSettings.AlignOutlines, _config.ShowSeconds, TimersShown)
             : [];
 
-        // One fixed strip along the bottom of the game holds the hotbar's boxes and the tags above it.
         var area = GameWindow.Area();
         var scale = UiScale;
-        var height = Math.Min(area.Height, (int)(400 * Math.Max(1, scale)));
         if (ShowClickerTag) boxes.Add(ClickerTag(area));
-        _overlay.Display(boxes, new Int32Rect(area.X, area.Y + area.Height - height, area.Width, height));
+        // The clicker's reminder sits in the corner and comes and goes: with the clicker on, the strip reaches there.
+        _overlay.Display(boxes, OverlayBoxes.HotbarCanvas(area, scale, boxes, wide: _macros.Clicker.Enabled || _macros.Clicker.ToggleKey.IsSet));
         UpdateInventoryOverlay(area, scale);
     }
 
@@ -385,7 +394,7 @@ public partial class MainWindow : Window
     // ---------------- settings ----------------
 
     private TimerView TimersShown => new(_config.CooldownTimers, _config.SnapTimers, _config.OneSnapTimer,
-        move => Traits.Shows(Current, move));
+        move => Traits.Shows(Current, move), _config.Sizes.Timers / 100.0);
 
     private void ApplyTimerOptions()
     {

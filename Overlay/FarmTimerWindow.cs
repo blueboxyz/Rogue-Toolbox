@@ -56,6 +56,17 @@ public class FarmTimerWindow : Window
         };
     }
 
+    private double _size = 1;
+
+    /// <summary>Your chosen size; 1 is as usual.</summary>
+    public void Resize(double size)
+    {
+        if (size == _size) return;
+        _size = size;
+        Width = Wide * size;
+        _frame.LayoutTransform = new ScaleTransform(size, size);
+    }
+
     /// <summary>What the farm does next.</summary>
     public void ShowPlan(string title, string time, bool soon)
     {
@@ -109,7 +120,7 @@ public class FarmTimerWindow : Window
         var onScreen = _settings.TimerX is { } x && _settings.TimerY is { } y
                        && x >= left - 100 && x < left + Native.GetSystemMetrics(VirtualWidth) - 40
                        && y >= top && y < top + Native.GetSystemMetrics(VirtualHeight) - 20;
-        var width = (int)(Wide * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        var width = (int)(Wide * _size * VisualTreeHelper.GetDpi(this).DpiScaleX);
         MoveTo(onScreen ? _settings.TimerX!.Value : (Native.GetSystemMetrics(PrimaryWidth) - width) / 2,
             onScreen ? _settings.TimerY!.Value : 8);
     }

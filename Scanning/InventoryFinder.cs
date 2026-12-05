@@ -36,19 +36,17 @@ public static class InventoryFinder
     private static List<FoundCard> Find(byte[] pixels, bool[] parchment, int width, int height)
     {
         var size = width * height;   // the borrowed memory may be longer
-        for (var at = 0; at < size; at++)
-        {
-            var i = at * 4;
-            int blue = pixels[i], green = pixels[i + 1], red = pixels[i + 2];
-            // The same parchment as the hotbar, and the near white of a highlighted card.
-            parchment[at] = red >= 185 && green >= 170 && blue >= 150 && red - blue is >= 4 and <= 52;
-        }
+        // The same parchment as the hotbar, and the near white of a highlighted card.
+        ParchmentMask.Fill(pixels, parchment, width, height);
 
         var squares = new List<Int32Rect>();
         var pending = new Stack<int>();
         for (var start = 0; start < size; start++)
         {
-            if (!parchment[start]) continue;
+            // Most of the picture is not parchment: jump straight to the next pixel that is.
+            var skip = parchment.AsSpan(start, size - start).IndexOf(true);
+            if (skip < 0) break;
+            start += skip;
             // Flood fill one connected patch, clearing it so it is only visited once.
             int left = int.MaxValue, right = 0, top = int.MaxValue, bottom = 0, count = 0;
             parchment[start] = false;

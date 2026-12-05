@@ -16,7 +16,10 @@ public partial class MainWindow
 
     private void SetUpPerformance()
     {
-        _cpuTimer.Tick += (_, _) => RefreshCpu();
+        _cpuTimer.Tick += (_, _) =>
+        {
+            using (InputDelayLog.Doing("measuring the processor use")) RefreshCpu();
+        };
         Loaded += (_, _) =>
         {
             _delays = new UiDelayMeter(Dispatcher);

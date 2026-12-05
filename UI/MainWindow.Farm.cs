@@ -34,6 +34,11 @@ public partial class MainWindow
 
     private async Task RunFarmAsync()
     {
+        if (_potionStop is not null)
+        {
+            Farm.ShowState("Stop the potion maker first.");
+            return;
+        }
         var roblox = RobloxWindows.List().FirstOrDefault(w => ObservedInstances.Includes(w.ProcessId));
         if (roblox is null)
         {
@@ -109,9 +114,11 @@ public partial class MainWindow
         {
             _farmTimer = new FarmTimerWindow(_macros.Farm, SaveMacros);
             _farmTimer.Closed += (_, _) => _farmTimer = null;
+            _farmTimer.Resize(_config.Sizes.Banners / 100.0);
             _farmTimer.Show();
         }
         var now = (long)_clock.Elapsed.TotalMilliseconds;
+        _farmTimer.Resize(_config.Sizes.Banners / 100.0);
         _farmTimer.ShowPlan(_farmDay() is { } day ? $"Day farm  ·  day {day}" : "Day farm",
             _farmPlan.Text(now), _farmPlan.Soon(now));
     }

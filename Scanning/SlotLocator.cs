@@ -90,15 +90,7 @@ public static class SlotLocator
         var seenWidth = 0;
         var perRow = new int[height];
         // On one core: sharing a picture this small between several costs more processor than it saves time.
-        for (int y = 0, at = 0; y < height; y++)
-        for (var x = 0; x < width; x++, at++)
-        {
-            var i = at * 4;
-            int blue = pixels[i], green = pixels[i + 1], red = pixels[i + 2];
-            var like = red >= 185 && green >= 170 && blue >= 150 && red - blue >= 4 && red - blue <= 52;
-            parchment[at] = like;
-            if (like) perRow[y]++;
-        }
+        ParchmentMask.Fill(pixels, parchment, width, height, perRow);
 
         var busiest = perRow.Max();
         if (busiest < 20) return (Located.Nothing, 0);
@@ -208,36 +200,46 @@ public static class SlotLocator
     /// <summary>The cream number tabs in a strip: where each is, and the shape of the dark ink in it.</summary>
     private static List<(double Centre, string Glyph)> Tabs(byte[] pixels, int width, int top, int bottom, double scale)
     {
-        var strict = TabsMatching(pixels, width, top, bottom, scale,
-            (r, g, b) => Math.Abs(r - 255) + Math.Abs(g - 221) + Math.Abs(b - 162) <= 24);
+        var strict = TabsMatching(pixels, width, top, bottom, scale, loose: false);
         if (strict.Count >= Profile.SlotCount) return strict;
 
         // Game lighting shifts the colour, so try a wider band of creams and keep whichever finds more.
-        var loose = TabsMatching(pixels, width, top, bottom, scale,
-            (r, g, b) => r >= 215 && g >= 195 && b is >= 140 and <= 215 && r - g is >= 10 and <= 45 && g - b is >= 15 and <= 70);
+        var loose = TabsMatching(pixels, width, top, bottom, scale, loose: true);
         return loose.Count > strict.Count ? loose : strict;
     }
 
-    private static List<(double, string)> TabsMatching(byte[] pixels, int width, int top, int bottom, double scale,
-        Func<int, int, int, bool> isTab)
+    /// <summary>The cream of a number tab, or with <paramref name="loose"/> a wider band of creams.</summary>
+    private static bool IsTab(byte[] pixels, int at, bool loose)
     {
-        bool Fill(int x, int y)
-        {
-            var i = (y * width + x) * 4;
-            return isTab(pixels[i + 2], pixels[i + 1], pixels[i]);
-        }
+        int b = pixels[at], g = pixels[at + 1], r = pixels[at + 2];
+        // Most of the picture is far too dark to be either: that is settled first.
+        if (r < 215) return false;
+        return loose
+            ? g >= 195 && b is >= 140 and <= 215 && r - g is >= 10 and <= 45 && g - b is >= 15 and <= 70
+            : Math.Abs(r - 255) + Math.Abs(g - 221) + Math.Abs(b - 162) <= 24;
+    }
+
+    private static List<(double, string)> TabsMatching(byte[] pixels, int width, int top, int bottom, double scale, bool loose)
+    {
+        bool Fill(int x, int y) => IsTab(pixels, (y * width + x) * 4, loose);
 
         var tabs = new List<(double, string)>();
         var perColumn = new int[width];
         for (var y = top; y < bottom; y++)
-        for (var x = 0; x < width; x++)
-            if (Fill(x, y)) perColumn[x]++;
+        for (int x = 0, at = y * width * 4; x < width; x++, at += 4)
+            if (IsTab(pixels, at, loose)) perColumn[x]++;
         foreach (var (x0, x1) in Runs(width, x => perColumn[x] >= 2, Math.Max(8, (int)(10 * scale))))
         {
             var tabWidth = x1 - x0 + 1;
             if (tabWidth > 26 * scale) continue;
-            var rows = Enumerable.Range(top, bottom - top)
-                .Where(y => Enumerable.Range(x0, tabWidth).Count(x => Fill(x, y)) >= Math.Max(3, tabWidth / 4)).ToList();
+            var rows = new List<int>();
+            for (var y = top; y < bottom; y++)
+            {
+                var filled = 0;
+                for (var x = x0; x <= x1; x++)
+                    if (Fill(x, y)) filled++;
+                if (filled >= Math.Max(3, tabWidth / 4)) rows.Add(y);
+            }
             if (rows.Count < 8 * scale || rows[^1] - rows[0] + 1 > 18 * scale) continue;
             // A selected slot's tab is drawn larger: shrink it back so its digit has its usual shape.
             var enlarged = scale == 1 && (tabWidth > TabWidth || rows[^1] - rows[0] + 1 > TabHeight);

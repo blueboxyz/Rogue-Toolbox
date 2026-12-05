@@ -16,7 +16,13 @@
                     <TextBlock Text="Running" Style="{DynamicResource Heading}"/>
                     <local:InfoIcon Text="The game only runs forward, so W is held for you and the arrow keys steer. Starts only with the hotbar showing; stops when Roblox loses focus, chat opens or you press Escape. Close any AutoHotkey script that does the same."/>
                 </StackPanel>
-                    <CheckBox x:Name="RunDirectionsBox" Content="Double tap A, S or D to run that way" Click="RunningChanged"/>
+                    <CheckBox x:Name="RunDirectionsBox" Content="Double tap to run that way" Click="RunningChanged"/>
+                    <StackPanel Orientation="Horizontal" Margin="22,6,0,0"
+                                Visibility="{Binding IsChecked, ElementName=RunDirectionsBox, Converter={StaticResource ShowIf}}">
+                        <CheckBox x:Name="TapABox" Content="A" Margin="0,0,14,0" Click="RunningChanged"/>
+                        <CheckBox x:Name="TapSBox" Content="S" Margin="0,0,14,0" Click="RunningChanged"/>
+                        <CheckBox x:Name="TapDBox" Content="D" Click="RunningChanged"/>
+                    </StackPanel>
                     <CheckBox x:Name="BlockRunBox" Content="Keep running when you block (F)" Margin="0,6,0,0" Click="RunningChanged"/>
                     <CheckBox x:Name="CastRunBox" Content="Keep running when you cast" Margin="0,6,0,0" Click="RunningChanged"/>
                     <CheckBox x:Name="MoveStackBox" Content="Keep running when you attack (movestacking)" Margin="0,6,0,0" Click="RunningChanged"/>

@@ -42,6 +42,18 @@
                     <TextBlock x:Name="FrontNote" Style="{DynamicResource Note}"/>
             </StackPanel>
         </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Sizes" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Each on its own. The auto clicker's tag is sized on the Auto clicker page. Timer bars stay the size of their slots, and a tag over one slot only grows as far as its neighbour."/>
+                </StackPanel>
+                <local:SizePicker x:Name="TimerSize"/>
+                <local:SizePicker x:Name="AllySize" Margin="0,6,0,0"/>
+                <local:SizePicker x:Name="BannerSize" Margin="0,6,0,0"/>
+                <local:SizePicker x:Name="WindowSize" Margin="0,6,0,0"/>
+            </StackPanel>
+        </Border>
         <Expander Header="Advanced: overlay box position">
             <Border Style="{DynamicResource CardBox}" Margin="0,6,0,10">
                 <StackPanel>

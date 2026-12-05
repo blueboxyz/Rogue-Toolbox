@@ -17,6 +17,7 @@ public partial class MainWindow
     private List<RobloxWindow> _instances = [];
     private int _playing;          // the observed instance last in front
     private string _shareProblem = "";
+    private bool _listingInstances;
 
     private void SetUpSharing()
     {
@@ -27,7 +28,10 @@ public partial class MainWindow
         });
         _share = new HealthShare(_healthReader.ReadAsync,
             update => _shareClient?.SendAsync(update) ?? Task.FromResult(new ShareResult(null, "off")));
-        _shareTimer.Tick += (_, _) => _ = ShareTickAsync();
+        _shareTimer.Tick += (_, _) =>
+        {
+            using (InputDelayLog.Doing("sharing health")) _ = ShareTickAsync();
+        };
         _instanceTimer.Tick += (_, _) => RefreshInstances();
         Loaded += (_, _) =>
         {
@@ -45,9 +49,25 @@ public partial class MainWindow
         };
     }
 
-    private void RefreshInstances()
+    private async void RefreshInstances()
     {
-        _instances = RobloxWindows.List();
+        if (_listingInstances) return;
+        _listingInstances = true;
+        try
+        {
+            // Asking Windows for the processes and their windows takes a while: not on the window's thread.
+            _instances = await Task.Run(RobloxWindows.List);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            DiagnosticLog.Problem($"listing Roblox windows: {ex.GetType().Name}: {ex.Message}");
+            return;
+        }
+        finally
+        {
+            _listingInstances = false;
+        }
+        using var step = InputDelayLog.Doing("showing the Roblox windows");
         // A picked instance that has closed is forgotten; with none left, all are observed again.
         var picked = ObservedInstances.Picked;
         if (picked.Count > 0) ObservedInstances.Pick(picked.Where(id => _instances.Any(i => i.ProcessId == id)));
@@ -129,7 +149,7 @@ public partial class MainWindow
         }
         if (_gameCapture.CopiesScreen) _allyOverlay.HideFromCapture();
         var area = GameWindow.Area();
-        var scale = UiScale;
+        var scale = UiScale * _config.Sizes.Allies / 100.0;
         var boxes = AllyBoxes.Build(_share.OthersFor(focused, _clock.Elapsed), area, scale);
         _allyOverlay.Display(boxes, AllyBoxes.Canvas(area, scale));
     }

@@ -140,15 +140,16 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
         }
     }
 
+    /// <summary>Other words worth reading right, beside the moves: items with a sell price.</summary>
+    public Func<string, bool>? AlsoKnown { get; set; }
+
     public void Close()
     {
         _cards = [];
         _hits = _misses = 0;
     }
 
-    private async Task ReadAsync(BitmapSource image, List<Int32Rect> rects, List<Move> candidates)
-    {
-        foreach (var rect in rects)
-            await _cache.ReadAsync(image, rect, t => MoveMatcher.Match(t, candidates) is not null);
-    }
+    private Task ReadAsync(BitmapSource image, List<Int32Rect> rects, List<Move> candidates) =>
+        _cache.ReadAllAsync(image, rects, t => MoveMatcher.Match(t, candidates) is not null || AlsoKnown?.Invoke(t) == true,
+            "inventory");
 }

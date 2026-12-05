@@ -61,6 +61,9 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
     /// </summary>
     public IReadOnlyDictionary<int, Int32Rect> Slots => _slots;
 
+    /// <summary>Other words worth reading right, beside the moves: items with a sell price.</summary>
+    public Func<string, bool>? AlsoKnown { get; set; }
+
     public void Forget()
     {
         _cache.Clear();
@@ -191,9 +194,7 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
     private static bool Overlaps(Int32Rect a, Int32Rect b) =>
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
-    private async Task ReadAsync(BitmapSource strip, List<Int32Rect> rects, List<Move> candidates)
-    {
-        foreach (var rect in rects)
-            await _cache.ReadAsync(strip, rect, t => MoveMatcher.Match(t, candidates) is not null);
-    }
+    private Task ReadAsync(BitmapSource strip, List<Int32Rect> rects, List<Move> candidates) =>
+        _cache.ReadAllAsync(strip, rects, t => MoveMatcher.Match(t, candidates) is not null || AlsoKnown?.Invoke(t) == true,
+            "hotbar");
 }

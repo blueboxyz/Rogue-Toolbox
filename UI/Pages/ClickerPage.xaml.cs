@@ -28,6 +28,13 @@ public partial class ClickerPage : UserControl, IKeyPage
         _store = store;
     }
 
+    public void SetupSize(UiSizes sizes, Action save) =>
+        TagSize.Setup("Size of its tag in game", UiSizes.Overlay, sizes.Clicker, percent =>
+        {
+            sizes.Clicker = percent;
+            save();
+        });
+
     /// <summary>True while the key button is waiting.</summary>
     public bool Capturing => _toggleKey.Capturing;
 

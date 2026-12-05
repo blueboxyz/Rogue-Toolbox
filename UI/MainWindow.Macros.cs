@@ -39,7 +39,7 @@ public partial class MainWindow
         // from the clicker's own thread, so they only read things that are safe to read there.
         _clicker = new AutoClicker(sender, _macros.Clicker,
             GameWindow.IsFocused,
-            () => !_runner.Running && _farmStop is null && !_overInventory && GameWindow.IsUnderMouse());
+            () => !_runner.Running && !Automating && !_overInventory && GameWindow.IsUnderMouse());
         _input.OwnKeyPressed += OnMacroKey;
         // A run begins only in the game itself; once running, only losing the keyboard ends it.
         _running = new RunControls(sender, _macros.Running,
@@ -48,7 +48,7 @@ public partial class MainWindow
             SpellReady, AttackReady, new ClimbWatcher(_gameCapture, () => _mana.Bar));
         // G would end a run, and letting go of it would cut short a charge or a block of your own.
         _charging = new ChargeTapper(_macros.Running,
-            () => GameWindow.IsFocused() && Listening && !_input.TypingInChat && HotbarShowing && !_runner.Running
+            () => GameWindow.IsFocused() && Listening && !_input.TypingInChat && HotbarShowing && !_runner.Running && !Automating
                   && !_input.Blocking && !_running.Running && !_running.Holding(RunKey.G)
                   && _tracker.EquippedInfo(Current) is not { Spell: true },
             down => sender.Key(0x22, false, down));
@@ -56,10 +56,11 @@ public partial class MainWindow
         _input.InterceptLeft = _running.InterceptLeft;
         SetUpBackfire();
         SetUpFarm(sender);
+        SetUpPotions(sender);
         _watchTimer.Tick += (_, _) => _running.Check();
         // Only while the macro would really run: in menus and chat the key does what it always did.
         _input.ShouldBlock = key => !CapturingKey && !_input.TypingInChat
-                                    && _farmStop is null && game.CanRun && Blocks(key);
+                                    && !Automating && game.CanRun && Blocks(key);
         _input.OwnLeftButton += down =>
         {
             // Only an attack starts it; letting go is always passed on.
@@ -119,10 +120,14 @@ public partial class MainWindow
     private bool ShowClickerTag => _clicker.Clicking || _clock.Elapsed < _toggleShownUntil;
 
     /// <summary>The auto clicker's words in the game's bottom right corner: clicking, or just switched.</summary>
-    private SlotBox ClickerTag(Int32Rect area) =>
-        new(new Int32Rect(area.X + area.Width - 128, area.Y + area.Height - 26, 120, 18),
+    private SlotBox ClickerTag(Int32Rect area)
+    {
+        var size = _config.Sizes.Clicker / 100.0;
+        int width = (int)Math.Round(120 * size), height = (int)Math.Round(18 * size);
+        return new SlotBox(new Int32Rect(area.X + area.Width - 8 - width, area.Y + area.Height - 8 - height, width, height),
             _clock.Elapsed >= _toggleShownUntil ? "Auto click" : _macros.Clicker.Enabled ? "Clicker on" : "Clicker off",
-            BoxStyle.Tag, System.Windows.Media.Color.FromRgb(160, 40, 35));
+            BoxStyle.Tag, System.Windows.Media.Color.FromRgb(160, 40, 35), size);
+    }
 
     private void OnMacroKey(MacroKey key)
     {
@@ -141,7 +146,12 @@ public partial class MainWindow
         if (key == new MacroKey(MacroKeys.Escape, false))
         {
             // Escape in another program is not meant for the farm, which runs behind it.
-            if (GameWindow.IsFocused() || IsActive) StopFarm();
+            if (GameWindow.IsFocused() || IsActive)
+            {
+                StopFarm();
+                StopPotions();
+                if (_potionStop is null) ClosePotionBanner();
+            }
             _runner.Stop();
             _clicker.Release();
             _running.Stop();
@@ -154,7 +164,7 @@ public partial class MainWindow
             ToggleClicker();
             return;
         }
-        if (_input.TypingInChat || !GameWindow.IsFocused() || _farmStop is not null) return;
+        if (_input.TypingInChat || !GameWindow.IsFocused() || Automating) return;
         if (_macros.Menu.Enabled && _macros.Menu.Opens(key))
         {
             _ = RunMacroAsync(_macros.Menu.AsMacro());
@@ -230,7 +240,7 @@ public partial class MainWindow
             ("Anti backfire", _macros.Backfire.Enabled), ("Mana shield", _macros.Shield.Enabled),
             ("Running", running), ("G tapping", run.ChargeSpam), ("Macros", _macros.Enabled),
             ("Auto clicker", _macros.Clicker.Enabled), ("Auto menu", menu), ("Auto bard", _macros.Bard.Enabled),
-            ("Day farm", farm),
+            ("Day farm", farm), ("Potion maker", _potionStop is not null),
         }.Where(feature => feature.On).Select(feature => feature.Name).ToList();
         PressingState.Text = on.Count > 0 ? "On: " + string.Join(", ", on) : "Nothing presses keys or clicks for you.";
 
@@ -241,6 +251,7 @@ public partial class MainWindow
         NavState.SetOn(MenuKeysNav, menu);
         NavState.SetOn(BardNav, _macros.Bard.Enabled);
         NavState.SetOn(FarmNav, farm);
+        NavState.SetOn(PotionsNav, _potionStop is not null);
         NavState.SetOn(SharingNav, _config.Share.Enabled);
     }
 }

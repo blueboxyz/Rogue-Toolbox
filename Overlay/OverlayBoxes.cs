@@ -22,6 +22,8 @@ public enum BoxStyle
     ManaFrame,
     /// <summary>Another player's name and health bar: Part is the health.</summary>
     Ally,
+    /// <summary>What you could sell for, in green beside the silver counter.</summary>
+    Worth,
 }
 
 /// <summary>One thing to draw on screen.</summary>
@@ -32,8 +34,12 @@ public enum BoxStyle
 public record SlotBox(Int32Rect Rect, string Label, BoxStyle Style, Color Color = default, double Scale = 1, double Part = 1);
 
 /// <summary>Which timers to draw. Hidden ones are still tracked.</summary>
-/// <remarks>OneSnap: the shared snap cooldown as a single tag above the hotbar, not on every spell.</remarks>
-public record TimerView(bool Cooldowns = true, bool Snaps = true, bool OneSnap = false, Func<string, bool>? Move = null)
+/// <remarks>
+/// OneSnap: the shared snap cooldown as a single tag above the hotbar, not on every spell.
+/// Size: your own choice for the tags and the seconds; 1 is as usual. The bars themselves stay on their slots.
+/// </remarks>
+public record TimerView(bool Cooldowns = true, bool Snaps = true, bool OneSnap = false, Func<string, bool>? Move = null,
+    double Size = 1)
 {
     /// <summary>False for a move whose race or class timer is switched off.</summary>
     public bool Wants(string move) => Move?.Invoke(move) != false;
@@ -77,6 +83,14 @@ public static class OverlayBoxes
         var boxes = new List<SlotBox>();
         var scale = ScaleOf(slots);
         int Px(int usual) => (int)Math.Round(usual * scale);
+        // A tag over a slot only has the room up to its neighbour's; the rest of it grows or shrinks freely.
+        var big = scale * view.Size;
+        var starts = slots.Where(s => s.Width > 0).Select(s => s.X).Order().ToList();
+        var room = starts.Zip(starts.Skip(1), (a, b) => b - a - Px(TagGap)).Where(w => w > 0).DefaultIfEmpty(int.MaxValue).Min();
+        var tagWidth = (int)Math.Round(TagWidth * big);
+        if (view.Size > 1) tagWidth = Math.Max(Px(TagWidth), Math.Min(tagWidth, room));
+        var tagScale = Math.Min(big, tagWidth / (double)TagWidth * 1.25);
+        var tagHeight = (int)Math.Round(TagHeight * tagScale);
         for (var i = 0; i < slots.Length; i++)
         {
             var slot = slots[i];
@@ -84,7 +98,7 @@ public static class OverlayBoxes
             var move = profile.MoveInSlot(i);
             if (move is not null && !view.Wants(move.Name)) move = null;
             var timer = move is null ? null : tracker.SlotStatus(move, now);
-            if (timer is not null && Wanted(timer, view)) boxes.Add(TimerBox(slot, timer, scale, showSeconds));
+            if (timer is not null && Wanted(timer, view)) boxes.Add(TimerBox(slot, timer, big, showSeconds));
             else if (align) boxes.Add(new SlotBox(slot, keyNames[i], BoxStyle.Outline, Scale: scale));
 
             if (move is null) continue;
@@ -94,15 +108,32 @@ public static class OverlayBoxes
             {
                 if (!(extra.Tag == "snap" ? view.Snaps : view.Cooldowns) || (view.OneSnap && extra.Shared)) continue;
                 row++;
-                var left = slot.X + (slot.Width - Px(TagWidth)) / 2;
-                var rect = new Int32Rect(left, TagBase(slots, slot, left, Px(TagWidth), scale) - row * Px(TagHeight + TagGap),
-                    Px(TagWidth), Px(TagHeight));
+                var left = slot.X + (slot.Width - tagWidth) / 2;
+                var rect = new Int32Rect(left, TagBase(slots, slot, left, tagWidth, scale) - row * (tagHeight + Px(TagGap)),
+                    tagWidth, tagHeight);
                 boxes.Add(new SlotBox(rect, showSeconds ? Seconds(extra.Left) : "", extra.Tag == "snap" ? BoxStyle.SnapTag : BoxStyle.Tag,
-                    Diamonds.GetValueOrDefault(extra.Tag, Colors.Gray), scale, Whole(extra.Part, rect.Width)));
+                    Diamonds.GetValueOrDefault(extra.Tag, Colors.Gray), tagScale, Whole(extra.Part, rect.Width)));
             }
         }
         boxes.AddRange(RowAbove(slots, profile, tracker, now, showSeconds, view));
         return boxes;
+    }
+
+    private const int CanvasHalfWidth = 520, CanvasHeight = 400;   // 12 slots reach about 430 either side
+
+    /// <summary>
+    /// The fixed strip along the bottom of the game that holds the hotbar's boxes and the tags above it. Only as
+    /// wide as the hotbar needs: every redraw costs by its size. It stays put while boxes come and go, and is the
+    /// game's whole width when asked for or when something would not fit (line-up outlines moved far off).
+    /// </summary>
+    public static Int32Rect HotbarCanvas(Int32Rect area, double scale, IReadOnlyList<SlotBox> boxes, bool wide = false)
+    {
+        var size = Math.Max(1, scale);
+        var height = Math.Min(area.Height, (int)(CanvasHeight * size));
+        var half = (int)(CanvasHalfWidth * size);
+        var left = area.X + area.Width / 2 - half;
+        var whole = wide || 2 * half >= area.Width || boxes.Any(b => b.Rect.X < left || b.Rect.X + b.Rect.Width > left + 2 * half);
+        return new Int32Rect(whole ? area.X : left, area.Y + area.Height - height, whole ? area.Width : 2 * half, height);
     }
 
     /// <summary>The same draining bars on the cards of an open inventory.</summary>
@@ -113,7 +144,7 @@ public static class OverlayBoxes
         var boxes = new List<SlotBox>();
         foreach (var (rect, move) in cards)
             if (view.Wants(move.Name) && tracker.SlotStatus(move, now) is { } timer && Wanted(timer, view))
-                boxes.Add(TimerBox(rect, timer, scale, showSeconds));
+                boxes.Add(TimerBox(rect, timer, scale * view.Size, showSeconds));
         return boxes;
     }
 
@@ -171,10 +202,12 @@ public static class OverlayBoxes
         if (shown.Count == 0 || tags.Count == 0) yield break;
 
         var centre = (shown.Min(s => s.X) + shown.Max(s => s.X + s.Width)) / 2;
-        var scale = ScaleOf(slots);
+        var usualScale = ScaleOf(slots);
+        var scale = usualScale * view.Size;
         int Px(int usual) => (int)Math.Round(usual * scale);
         var left = centre - tags.Count * Px(MovementWidth + TagGap) / 2;
-        var top = shown.Max(s => s.Y) - Px(MovementAbove);
+        // Higher up when bigger, so that it stays clear of the tags over the health bar.
+        var top = shown.Max(s => s.Y) - (int)Math.Round((MovementAbove + 2 * TagHeight * Math.Max(0, view.Size - 1)) * usualScale);
         foreach (var (name, color, style, remaining, part) in tags)
         {
             yield return new SlotBox(new Int32Rect(left, top, Px(MovementWidth), Px(TagHeight)),

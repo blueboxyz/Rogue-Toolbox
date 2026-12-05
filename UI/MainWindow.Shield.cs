@@ -10,7 +10,12 @@ public partial class MainWindow
             () => GameWindow.IsFocused() && Listening && !_input.TypingInChat,
             // Your finger only: GameInput.Blocking hears the shield's own F too, which then never got let go.
             () => _running.Holding(RunKey.F),
-            (scan, down) => sender.Key(scan, false, down));
+            // F goes by way of the running helpers, so that a run goes on through it.
+            (scan, down) =>
+            {
+                if (scan == ShieldPresser.FKey) _running.Shield(down);
+                else sender.Key(scan, false, down);
+            });
 
     /// <summary>Asked before the tracker hears of a right click: is it a snap that gets a shield?</summary>
     private bool SnapsWithShield() =>

@@ -29,6 +29,11 @@ public class RunAssist
     /// <summary>Double tap A, S or D to run that way.</summary>
     public bool Directions { get; set; }
 
+    /// <summary>Which of the three a double tap starts a run with.</summary>
+    public bool TapA { get; set; } = true;
+    public bool TapS { get; set; } = true;
+    public bool TapD { get; set; } = true;
+
     /// <summary>Pressing block while running keeps you running.</summary>
     public bool BlockRun { get; set; }
 
@@ -99,6 +104,29 @@ public class RunAssist
         return false;
     }
 
+    /// <summary>
+    /// The block key pressed or let go by the app itself, for the mana shield. A run would end with it (and with
+    /// the shield's G tap just before), so the run is started again the same way as for your own F.
+    /// </summary>
+    /// <param name="mayStart">In the game and able to run: walking may become a run.</param>
+    public void ShieldBlock(bool down, bool mayStart, List<RunStep> send)
+    {
+        _send = send;
+        if (!down)
+        {
+            Send(RunKey.F, false);
+            return;
+        }
+        var walking = BlockRun && WhenWalking && mayStart && _held.Contains(RunKey.W);
+        if (!Running && !walking)
+        {
+            Send(RunKey.F, true);
+            return;
+        }
+        Wait(15);   // the G tap has only just been let go
+        Interrupt(RunKey.F);
+    }
+
     /// <summary>Ends any run and lets go of everything held for you.</summary>
     public void Stop(List<RunStep> send)
     {
@@ -144,10 +172,11 @@ public class RunAssist
             case RunKey.S when Directions && mayStart && running:
                 BeginSteering(40);
                 return true;
-            case RunKey.S when Directions && mayStart && tappedTwice:
+            case RunKey.S when Directions && TapS && mayStart && tappedTwice:
                 StartRun();
                 return true;
-            case RunKey.A or RunKey.D when Directions && mayStart && tappedTwice:
+            case RunKey.A when Directions && TapA && mayStart && tappedTwice:
+            case RunKey.D when Directions && TapD && mayStart && tappedTwice:
                 StartRun();
                 return false;   // A and D themselves go to the game as they are
             case RunKey.F when BlockRun && mayStart && forwards:

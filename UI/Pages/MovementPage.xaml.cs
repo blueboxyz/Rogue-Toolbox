@@ -15,6 +15,9 @@ public partial class MovementPage : UserControl
     {
         _save = save;
         RunDirectionsBox.IsChecked = store.Running.Directions;
+        TapABox.IsChecked = store.Running.TapA;
+        TapSBox.IsChecked = store.Running.TapS;
+        TapDBox.IsChecked = store.Running.TapD;
         BlockRunBox.IsChecked = store.Running.BlockRun;
         CastRunBox.IsChecked = store.Running.CastRun;
         WhenWalkingBox.IsChecked = store.Running.WhenWalking;
@@ -30,6 +33,9 @@ public partial class MovementPage : UserControl
     {
         if (_store is null) return;
         _store.Running.Directions = RunDirectionsBox.IsChecked == true;
+        _store.Running.TapA = TapABox.IsChecked == true;
+        _store.Running.TapS = TapSBox.IsChecked == true;
+        _store.Running.TapD = TapDBox.IsChecked == true;
         _store.Running.BlockRun = BlockRunBox.IsChecked == true;
         _store.Running.CastRun = CastRunBox.IsChecked == true;
         _store.Running.WhenWalking = WhenWalkingBox.IsChecked == true;

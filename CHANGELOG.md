@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+- Running: choose which of A, S and D start a run with a double tap.
+- Appraise net worth (Timers page): what merchants and blacksmiths would pay for your things, in green beside the
+  silver counter. You can add your own prices.
+- Potion maker (its own page): pick one of eleven built-in potions, or write your own recipe, and how many, then click the cauldron's water and the
+  stirring stick when the banner over the game asks. It adds the ingredients from the hotbar or inventory, empties its hand,
+  stirs and repeats. It waits as little as it can between steps.
+- Sizes (Settings page): the cooldown timers, health sharing bars, countdown and potion banner, and the app's window can
+  each be made bigger or smaller. The auto clicker's tag has its own size on the Auto clicker page.
+
+### Changed
+- Uses less processor in game: draining timer bars are redrawn up to 30 times a second (new and ended timers still at
+  once), the hotbar's overlay is only as wide as the hotbar needs, and looking for the hotbar and inventory takes less
+  than half the work.
+- Auto bard uses less processor: finding the notes takes less work, and between songs the game is looked at 20 times a
+  second instead of 60.
+- Auto bard no longer fills the input delay log with every step of the mouse, which pushed older entries out.
+- Fewer short hold-ups of the app: Roblox's log folder and its windows are now listed in the background.
+
+### Fixed
+- The mana shield no longer ends your run: with a running helper on, the run is started again as the shield goes up.
+
 ## 1.2.0
 
 ### Added

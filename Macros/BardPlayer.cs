@@ -27,6 +27,15 @@ public sealed class BardPlayer : IDisposable
     private const double GlideStepMs = 8;
     private const double ShortestGlideMs = 80;
 
+    // With no note seen for a while there is no song: looking 20 times a second finds its first note soon enough
+    // (a note shows for more than a second before it is due) and costs a third as much.
+    private static readonly TimeSpan QuietFrame = TimeSpan.FromMilliseconds(50);
+    private const double QuietAfterMs = 2000;
+    private double _noteSeenAt = double.MinValue;   // only the looking thread's
+
+    /// <summary>Looks at the game since the app started. Used for testing.</summary>
+    public int Looks { get; private set; }
+
     private readonly Func<Int32Rect> _area;
     private readonly Func<Int32Rect, Picture?> _capture;
     private readonly IBardMouse _mouse;
@@ -85,7 +94,8 @@ public sealed class BardPlayer : IDisposable
                 var started = Ms;
                 LookOnce(wait);
                 // About 60 looks a second at most; a slow look goes straight on to the next.
-                Until(wait, started + Frame.TotalMilliseconds);
+                var every = Ms - _noteSeenAt < QuietAfterMs ? Frame : QuietFrame;
+                Until(wait, started + every.TotalMilliseconds);
             }
             catch (Exception ex)
             {
@@ -107,6 +117,8 @@ public sealed class BardPlayer : IDisposable
             if (picture is null) return;
             notes = BardNoteFinder.Find(picture);
         }
+        Looks++;
+        if (notes.Count > 0) _noteSeenAt = Ms;
         var holding = _holding();
         var human = _settings.Humanise;
         lock (_gate)

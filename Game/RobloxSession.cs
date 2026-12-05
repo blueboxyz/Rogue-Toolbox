@@ -14,12 +14,19 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     private string? _file;
     private long _position;
     private long _listedAt = long.MinValue;   // Environment.TickCount64
+    private Task<string?>? _listing;
 
     /// <summary>
     /// How often the log folder, which keeps hundreds of files, is listed to look for a newer log. The log of an
     /// instance (<c>startedUtc</c> given) never changes once found, so its folder is not listed again.
     /// </summary>
     public TimeSpan ListEvery { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// List the folder on another thread and take the answer at a later call: listing hundreds of files holds the
+    /// caller for some 20ms. The very first listing is still done at once.
+    /// </summary>
+    public bool ListInBackground { get; init; }
 
     /// <summary>How many times the folder was listed.</summary>
     public int Listings { get; private set; }
@@ -36,8 +43,11 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     /// <summary>The id of the game server (job id) while in a game, otherwise null.</summary>
     public string? Server { get; private set; }
 
-    public static RobloxSession ForThisUser(DateTime? startedUtc = null) => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"), startedUtc);
+    public static RobloxSession ForThisUser(DateTime? startedUtc = null, bool listInBackground = false) => new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"), startedUtc)
+    {
+        ListInBackground = listInBackground,
+    };
 
     public bool Allows => Place is not { } place || RogueLineage.IsPlayable(place);
 
@@ -53,7 +63,17 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     {
         try
         {
-            if (ShouldList()) Pick();
+            if (_listing is { IsCompleted: true } listed)
+            {
+                _listing = null;
+                Follow(listed.GetAwaiter().GetResult());
+            }
+            if (_listing is null && ShouldList())
+            {
+                Listings++;
+                if (ListInBackground && Listings > 1) _listing = Task.Run(Newest);
+                else Follow(Newest());
+            }
             if (_file is not null) ReadNewLines(_file);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -71,15 +91,20 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
         return true;
     }
 
-    private void Pick()
+    /// <summary>The log to follow, from what is in the folder now. Safe on any thread.</summary>
+    private string? Newest()
     {
-        Listings++;
         var logs = new DirectoryInfo(logFolder).EnumerateFiles("*_Player_*.log")
             .Where(f => !f.Name.Contains("CrashHandler")).ToList();
         var newest = startedUtc is not { } started
             ? logs.MaxBy(f => f.CreationTimeUtc)
             : InstanceLogs.Pick(logs.Select(f => f.Name), started) is { } name ? logs.First(f => f.Name == name) : null;
-        if (newest is not null && newest.FullName != _file) (_file, _position, Detected, Server) = (newest.FullName, 0, null, null);
+        return newest?.FullName;
+    }
+
+    private void Follow(string? newest)
+    {
+        if (newest is not null && newest != _file) (_file, _position, Detected, Server) = (newest, 0, null, null);
     }
 
     private void ReadNewLines(string file)

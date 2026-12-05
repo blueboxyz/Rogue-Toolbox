@@ -52,5 +52,36 @@
                     </WrapPanel>
             </StackPanel>
         </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox x:Name="AppraiseBox" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="WorthChanged"
+                              AutomationProperties.Name="Appraise net worth"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Appraise net worth" Style="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="Adds up what merchants and blacksmiths would pay for your things and shows it in green beside the silver counter. Counts the hotbar, and the inventory as you last had it open (only what was in view). Prices come from the fan wiki."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=AppraiseBox, Converter={StaticResource ShowIf}}">
+                    <WrapPanel>
+                        <TextBlock Text="Weapon bonus" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="SmithBox" MinWidth="150" Margin="8,0,0,0" SelectionChanged="SmithChanged"
+                                  AutomationProperties.Name="Weapon bonus">
+                            <ComboBoxItem Content="None"/>
+                            <ComboBoxItem Content="Advanced Smith"/>
+                            <ComboBoxItem Content="Lapidarist"/>
+                        </ComboBox>
+                    </WrapPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                        <TextBlock Text="Your own prices"/>
+                        <local:InfoIcon Text="One to a line, as Name: silver. Use the item's name as the game shows it. One of yours replaces a built-in price."/>
+                    </StackPanel>
+                    <TextBox x:Name="OwnPricesBox" AcceptsReturn="True" MinLines="3" MaxLines="8" TextChanged="PricesTyped"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Your own prices"/>
+                    <TextBlock x:Name="PriceProblem" Style="{DynamicResource Warn}" Visibility="Collapsed"/>
+                    <TextBlock x:Name="WorthText" Margin="0,8,0,0" TextWrapping="Wrap" Text="Nothing to sell seen yet."/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

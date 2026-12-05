@@ -51,6 +51,20 @@ public class SlotTextCache
         return text;
     }
 
+    /// <summary>A batch of reading that took longer than this is written to the input delay log.</summary>
+    private const int LongReadMs = 250;
+
+    /// <summary>Reads several slot pictures of one picture of the game, one after another.</summary>
+    /// <param name="where">What they are pictures of, for the log.</param>
+    public async Task ReadAllAsync(BitmapSource image, IReadOnlyList<Int32Rect> slots, Func<string, bool> recognised, string where)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var before = Reads;
+        foreach (var slot in slots) await ReadAsync(image, slot, recognised);
+        if (watch.ElapsedMilliseconds >= LongReadMs)
+            InputDelayLog.Note($"TEXT READ: {Reads - before} new {where} pictures took {watch.ElapsedMilliseconds} ms");
+    }
+
     public void Clear() => _seen.Clear();
 
     private static void Grey(BitmapSource image, Int32Rect slot, byte[] grey)

@@ -18,6 +18,10 @@ public class MacroStore
 
     /// <summary>The day farm's settings.</summary>
     public FarmSettings Farm { get; set; } = new();
+
+    /// <summary>The potion maker's recipes and choices.</summary>
+    public PotionSettings Potions { get; set; } = new();
+
     public int StepDelayMs { get; set; } = 20;
 
     /// <summary>Which defaults the file has been brought up to, so that each change is made only once.</summary>
@@ -93,6 +97,11 @@ public class MacroStore
         store.Farm ??= new FarmSettings();
         store.Farm.Webhook ??= "";
         store.Farm.MenuWaitSeconds = Math.Clamp(store.Farm.MenuWaitSeconds, FarmSettings.ShortestWait, FarmSettings.LongestWait);
+        store.Potions ??= new PotionSettings();
+        store.Potions.Recipes ??= "";
+        store.Potions.Chosen ??= "";
+        store.Potions.Amount = Math.Clamp(store.Potions.Amount, 1, PotionSettings.MostPotions);
+        store.Potions.ClickPauseMs = Math.Clamp(store.Potions.ClickPauseMs, PotionSettings.ShortestPause, PotionSettings.LongestPause);
         if (!store.UiKey.IsSet) store.UiKey = new MacroKey(MacroKeys.Backslash, false);
         store.Shield.Upgrade();
         store.Upgrade();
@@ -119,7 +128,9 @@ public class MacroStore
         // The new key must not take over one you already use for something else.
         if (Defaults < 3 && (UsedBy(FrontKey, nameof(FrontKey)) is not null || FrontKey == InventoryKey || FrontKey == ShiftLockKey))
             FrontKey = default;
-        Defaults = 3;
+        // The potion maker got faster: the old pause between ingredients moves on, one of your own stays.
+        if (Defaults < 4 && Potions.ClickPauseMs == 250) Potions.ClickPauseMs = new PotionSettings().ClickPauseMs;
+        Defaults = 4;
     }
 
     // A macro that only clicked Menu is now the Auto menu setting: it keeps its key and whether it was on.

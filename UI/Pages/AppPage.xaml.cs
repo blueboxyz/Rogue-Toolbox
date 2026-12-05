@@ -19,6 +19,19 @@ public partial class AppPage : UserControl, IKeyPage
         ShowChosenPlace();
     }
 
+    public void SetupSizes(UiSizes sizes, Action save, Action windowChanged)
+    {
+        TimerSize.Setup("Cooldown timers", UiSizes.Overlay, sizes.Timers, percent => { sizes.Timers = percent; save(); });
+        AllySize.Setup("Health sharing bars", UiSizes.Overlay, sizes.Allies, percent => { sizes.Allies = percent; save(); });
+        BannerSize.Setup("Countdown and potion banner", UiSizes.Overlay, sizes.Banners, percent => { sizes.Banners = percent; save(); });
+        WindowSize.Setup("This window", UiSizes.AppWindow, sizes.Window, percent =>
+        {
+            sizes.Window = percent;
+            windowChanged();
+            save();
+        });
+    }
+
     private KeyPicker? _frontKey;
     private Action<bool> _onTop = _ => { };
     private Action _saveWindow = () => { };
