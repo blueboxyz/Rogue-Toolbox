@@ -13,7 +13,7 @@ public partial class MainWindow
         Timers.Setup(_config, ApplyTimerOptions, SaveConfig);
         AppSettings.Setup(_config, SaveConfig, RefreshSession, () => _input.ForgetChat());
         DarkBox.IsChecked = _config.DarkTheme;
-        Nav.SelectedIndex = 0;
+        Nav.SelectedItem = HotbarNav;
     }
 
     // A small or scaled screen can be less than the window's usual size.
@@ -26,19 +26,21 @@ public partial class MainWindow
         Height = Math.Min(Height, screen.Height);
     }
 
+    /// <summary>The pages with a button that may be waiting for a key.</summary>
+    private IKeyPage[] KeyPages => [Macros, Clicker, MenuKeys, Bard, AppSettings];
+
+    private bool CapturingKey => KeyPages.Any(page => page.Capturing);
+
     private void PagePicked(object sender, SelectionChangedEventArgs e)
     {
-        for (var i = 0; i < Pages.Children.Count; i++)
-            Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        if (Nav.SelectedItem is not ListBoxItem { Tag: string name } || FindName(name) is not FrameworkElement page) return;
+        foreach (UIElement view in Pages.Children) view.Visibility = view == page.Parent ? Visibility.Visible : Visibility.Collapsed;
         if (_macros is null) return;   // still starting up
         Hotbar.CommitEdit();
-        Macros.Leave();
-        Clicker.Leave();
-        Helpers.Leave();
-        AppSettings.Leave();
-        if (ClassRace.Parent == Pages.Children[Nav.SelectedIndex]) ClassRace.Opened();
-        if (Macros.Parent == Pages.Children[Nav.SelectedIndex]) Macros.Opened();
-        if (Sharing.Parent == Pages.Children[Nav.SelectedIndex]) RefreshInstances();
+        foreach (var keys in KeyPages) keys.Leave();
+        if (page == ClassRace) ClassRace.Opened();
+        if (page == Macros) Macros.Opened();
+        if (page == Sharing) RefreshInstances();
     }
 
     private void DarkChanged(object sender, RoutedEventArgs e)

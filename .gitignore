@@ -4,8 +4,7 @@ obj/
 release/
 *.user
 
-# Screenshots and recordings from the game show names and server details.
-tests/data/
+# Recordings from the game show names and server details.
 *.mp4
 
 # Settings and logs belong to one PC.

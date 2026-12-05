@@ -12,6 +12,12 @@ public class MacroStore
 
     public MacroKey InventoryKey { get; set; } = new(MacroKeys.Backquote, false);
     public MacroKey ShiftLockKey { get; set; } = new(MacroKeys.LeftShift, false);
+
+    /// <summary>Roblox's key for UI navigation, which menuing presses.</summary>
+    public MacroKey UiKey { get; set; } = new(MacroKeys.Backslash, false);
+
+    /// <summary>The day farm's settings.</summary>
+    public FarmSettings Farm { get; set; } = new();
     public int StepDelayMs { get; set; } = 20;
 
     /// <summary>Which defaults the file has been brought up to, so that each change is made only once.</summary>
@@ -30,7 +36,7 @@ public class MacroStore
 
     public BardSettings Bard { get; set; } = new();
 
-    /// <summary>A key that clicks the game's Menu button. It works with the macros off.</summary>
+    /// <summary>A key that presses the game's Menu button. It works with the macros off.</summary>
     public MenuSettings Menu { get; set; } = new();
 
     /// <summary>A key that brings the app's window to the front, from any program. F8 to begin with.</summary>
@@ -41,8 +47,9 @@ public class MacroStore
     /// <summary>Why a key is taken by another of these, or null. <paramref name="except"/> is what is being set.</summary>
     public string? UsedBy(MacroKey key, object except)
     {
+        if (except is not nameof(UiKey) && key == UiKey) return "That is the UI navigation key.";
         if (Macros.FirstOrDefault(m => m.Key == key && m != except) is { } macro) return $"\"{macro.Name}\" uses that key.";
-        if (except is not nameof(FrontKey) && BringsToFront(key)) return "The key that brings the app forward uses that (App page).";
+        if (except is not nameof(FrontKey) && BringsToFront(key)) return "The key that brings the app forward uses that (Settings page).";
         if (except != Clicker && Clicker.Toggles(key)) return "The auto clicker's on/off key uses that.";
         if (except != Bard && Bard.HoldKey.IsSet && Bard.HoldKey == key) return "Auto bard's hold key uses that.";
         return except != Menu && Menu.Opens(key) ? "Auto menu uses that key." : null;
@@ -83,6 +90,10 @@ public class MacroStore
         store.Bard ??= new BardSettings();
         store.Bard.OffsetMs = Math.Clamp(store.Bard.OffsetMs, -300, 300);
         store.Menu ??= new MenuSettings();
+        store.Farm ??= new FarmSettings();
+        store.Farm.Webhook ??= "";
+        store.Farm.MenuWaitSeconds = Math.Clamp(store.Farm.MenuWaitSeconds, FarmSettings.ShortestWait, FarmSettings.LongestWait);
+        if (!store.UiKey.IsSet) store.UiKey = new MacroKey(MacroKeys.Backslash, false);
         store.Shield.Upgrade();
         store.Upgrade();
         store.Shield.DelayMs = Math.Clamp(store.Shield.DelayMs, 0, 2000);

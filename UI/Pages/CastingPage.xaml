@@ -1,0 +1,73 @@
+<UserControl x:Class="RogueToolbox.CastingPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Casting" Style="{DynamicResource PageTitle}"/>
+        </StackPanel>
+        <TextBlock Text="These press keys or hold back clicks. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox x:Name="BackfireBox" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="BackfireChanged"
+                              AutomationProperties.Name="Anti backfire"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Anti backfire" Style="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="Keeps a spell cast from the game while the mana bar is clearly outside that spell's range (the ranges marked on the mana bar). A cast within 2 % of the range, or with the mana bar not found, goes through. The status line says when one was kept."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=BackfireBox, Converter={StaticResource ShowIf}}">
+                    <CheckBox x:Name="BackfireSnapsBox" Content="Snap casts too (right click and R)" Click="BackfireChanged"/>
+                </StackPanel>
+                <StackPanel Margin="0,10,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsChecked, ElementName=BackfireBox}" Value="False"/>
+                                    <Condition Binding="{Binding Visibility, ElementName=UninstallDriverButton}" Value="Collapsed"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="ClickBlockingNote" Style="{DynamicResource Note}" Margin="0" MaxWidth="440" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="Roblox sees clicks before an app can stop them, so holding clicks back needs the Interception driver. It comes with the app and starts after a restart. Without it only R snaps are held back. Roblox's anti-cheat can see that it is installed."/>
+                    </StackPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button x:Name="InstallDriverButton" Content="Install click blocking" Click="InstallDriver" Margin="0,0,8,0"/>
+                        <Button x:Name="UninstallDriverButton" Content="Uninstall click blocking" Click="UninstallDriver"/>
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox x:Name="ShieldBox" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="ShieldChanged"
+                              AutomationProperties.Name="Mana shield"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Mana shield" Style="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="After a snap of Ignis or Snarvindur (right click or R), taps G and holds F for you. Nothing happens while a snap cooldown runs or while you hold F yourself."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=ShieldBox, Converter={StaticResource ShowIf}}">
+                    <CheckBox x:Name="ShieldGBox" Content="Tap G before F" Click="ShieldChanged"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="Shield after (ms)" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ShieldDelayBox" Width="50" Margin="8,0,16,0" TextChanged="ShieldTimeChanged"/>
+                        <TextBlock Text="Hold F for (ms)" VerticalAlignment="Center"/>
+                        <TextBox x:Name="ShieldHoldBox" Width="50" Margin="8,0,0,0" TextChanged="ShieldTimeChanged"/>
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -8,6 +8,9 @@ public interface IMacroGame
     /// <summary>Roblox is in front, in a place the app works in, with its hotbar showing.</summary>
     bool CanRun { get; }
 
+    /// <summary>Roblox is still in front, whatever it is showing.</summary>
+    bool InFront { get; }
+
     bool InventoryOpen { get; }
 
     /// <summary>Where an inventory card is on screen, or null while no card has that name.</summary>
@@ -18,9 +21,6 @@ public interface IMacroGame
 
     /// <summary>Goes up each time the inventory has been looked at again.</summary>
     int InventoryLooks { get; }
-
-    /// <summary>Where the game's Menu button is on screen, or null when it can't be seen.</summary>
-    Task<Int32Rect?> FindMenuButtonAsync();
 
     Int32Rect Area { get; }
 }
@@ -51,11 +51,15 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
     private const int HoldMs = 25;         // long enough for the game to see a button go down
     private const int PollMs = 4;          // how often something awaited on screen is asked about
     private const int ExactKeyHoldMs = 30, ExactClickHoldMs = 0;
+    private const int UiPauseMs = 60;      // for the game to select the button, and to take the press
     private const int LockLookMs = 50;     // for the game to pull the mouse back, also when it runs slowly
     private CancellationTokenSource? _stop;
 
     public MacroKey InventoryKey { get; set; } = new(MacroKeys.Backquote, false);
     public MacroKey ShiftLockKey { get; set; } = new(MacroKeys.LeftShift, false);
+
+    /// <summary>Roblox's key for switching UI navigation on and off.</summary>
+    public MacroKey UiKey { get; set; } = new(MacroKeys.Backslash, false);
 
     /// <summary>The pause between steps, so the game has a frame to react.</summary>
     public int StepDelayMs { get; set; } = 20;
@@ -105,11 +109,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                         unlocked |= await ClickItemAsync(value, step.Action == MacroAction.RightClickItem, stop.Token);
                         break;
                     case MacroAction.ClickMenu:
-                        var button = await FindMenuAsync(stop.Token);
-                        moved = true;
-                        unlocked |= await ClickAtAsync(button, false, stop.Token);
-                        // Even with exact timing: the mouse must not leave before the game has seen the click there.
-                        await Task.Delay(StepDelayMs, stop.Token);
+                        await MenuAsync(() => game.CanRun, () => game.InFront, stop.Token);
                         break;
                     case MacroAction.PressSlot:
                         await input.PressKeyAsync(new MacroKey(MacroKeys.Slot(value)!.Value, false), keyHold);
@@ -159,7 +159,7 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
 
     // From this step on, something is still to be clicked in a particular place.
     private static bool AimsLater(List<MacroStep> steps, int index) => steps.Skip(index).Any(s =>
-        s.Action is MacroAction.LeftClickItem or MacroAction.RightClickItem or MacroAction.ClickMenu);
+        s.Action is MacroAction.LeftClickItem or MacroAction.RightClickItem);
 
     // The inventory steps wait until the screen shows they have happened, so they need no pause of their own
     // when nothing follows, or when what follows looks for its card itself.
@@ -242,16 +242,46 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
         return PulledToMiddle(beside);
     }
 
-    private async Task<Int32Rect> FindMenuAsync(CancellationToken stop)
+    /// <summary>
+    /// The menu keys alone, for the day farm, which presses them in the menu too, where there is no hotbar.
+    /// </summary>
+    /// <returns>False when another macro is running or Roblox stopped being in front.</returns>
+    public async Task<bool> PressMenuAsync(Func<bool> inFront, CancellationToken stop)
     {
-        var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (true)
+        if (Running || !inFront()) return false;
+        using var own = _stop = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        try
         {
-            var button = await game.FindMenuButtonAsync();
-            Check(stop);
-            if (button is { } found) return found;
-            if (waited.ElapsedMilliseconds > PatienceMs) throw new Failed("the Menu button was not found.");
-            await Task.Delay(30, stop);
+            await MenuAsync(inFront, inFront, own.Token);
+            return true;
+        }
+        catch (Failed)
+        {
+            return false;
+        }
+        finally
+        {
+            _stop = null;
+        }
+    }
+
+    // The game's menu button is reached with Roblox's UI navigation, not the mouse: switching it on selects the
+    // button, Enter presses it, and it is switched off again.
+    private async Task MenuAsync(Func<bool> mayPress, Func<bool> inFront, CancellationToken stop)
+    {
+        await input.PressKeyAsync(UiKey, HoldMs);
+        try
+        {
+            await PauseAsync(UiPauseMs, stop);
+            stop.ThrowIfCancellationRequested();
+            if (!mayPress()) throw new Failed("the game is not in front any more.");
+            await input.PressKeyAsync(new MacroKey(MacroKeys.Enter, false), HoldMs);
+            await PauseAsync(UiPauseMs, stop);
+        }
+        finally
+        {
+            // Off again also when stopped halfway, but never sent to another window.
+            if (inFront()) await input.PressKeyAsync(UiKey, HoldMs);
         }
     }
 

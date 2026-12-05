@@ -18,7 +18,7 @@
     <!-- Set by release.ps1: only the downloadable exe replaces itself. -->
     <DefineConstants Condition="'$(SelfUpdate)' == 'true'">$(DefineConstants);SELFUPDATE</DefineConstants>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The tests are their own project, and old build output must never be compiled in. -->
+    <!-- Other projects have their own folders, and old build output must never be compiled in. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;Server\**;Shared\**;bin\**;obj\**</DefaultItemExcludes>
   </PropertyGroup>
 

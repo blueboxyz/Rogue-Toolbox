@@ -21,7 +21,7 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     /// </summary>
     public TimeSpan ListEvery { get; init; } = TimeSpan.FromSeconds(2);
 
-    /// <summary>How many times the folder was listed (for tests).</summary>
+    /// <summary>How many times the folder was listed.</summary>
     public int Listings { get; private set; }
 
     /// <summary>Null: unknown. 0: left the game. Otherwise the place id.</summary>

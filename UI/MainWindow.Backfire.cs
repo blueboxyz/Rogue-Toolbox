@@ -38,27 +38,26 @@ public partial class MainWindow
         _clickFilter.Keep = (right, down) => KeepNow(right ? CastButton.Right : CastButton.Left, down);
         _log.Write($"click filter: {_clickFilter.Status}, mouse filter in Windows: {DriverSetup.Installed()}, " +
                    $"installed by this app: {DriverSetup.InstalledByApp()}, driver file: {DriverSetup.DriverFile() ?? "none"}");
-        Helpers.DriverRequested = install => _ = SetUpDriver(install);
+        Casting.DriverRequested = install => _ = SetUpDriver(install);
         ShowClickBlocking();
         // R is a right click to the game: a snap cast too. Its repeats follow the press.
         _input.KeepKey = (scan, extended, down) => scan == RKey && !extended && KeepNow(CastButton.RKey, down);
     }
 
-    /// <summary>Whether clicks can be held back, and the install buttons, on the Helpers page.</summary>
+    /// <summary>Whether clicks can be held back, and the install buttons, on the Casting page.</summary>
     private void ShowClickBlocking()
     {
         var installed = DriverSetup.Installed();
         var text = _clickFilter.Status switch
         {
-            ClickFilter.State.Ready when !installed => "Click blocking: on until the next restart, then off (the driver has been uninstalled).",
-            ClickFilter.State.Ready when !DriverSetup.InstalledByApp() =>
-                "Click blocking: ready. Left and right clicks are held back too. The Interception driver was already on this PC, not installed from here: another program may have put it there and use it too.",
-            ClickFilter.State.Ready => "Click blocking: ready. Left and right clicks are held back too.",
-            ClickFilter.State.NoDriver when installed => "Click blocking: the driver is installed. Restart the PC to start it.",
-            ClickFilter.State.NoDriver => "Click blocking: off. Only R snaps are held back, because Roblox sees clicks before the app can stop them. Installing the Interception driver lets the app hold back clicks too.",
-            _ => "Click blocking: interception.dll is missing or has been changed. Only R snaps are held back.",
+            ClickFilter.State.Ready when !installed => "Click blocking: on until the next restart.",
+            ClickFilter.State.Ready when !DriverSetup.InstalledByApp() => "Click blocking: ready. The driver was already on this PC.",
+            ClickFilter.State.Ready => "Click blocking: ready.",
+            ClickFilter.State.NoDriver when installed => "Click blocking: restart the PC to start it.",
+            ClickFilter.State.NoDriver => "Click blocking: off. Only R snaps are held back.",
+            _ => "Click blocking: interception.dll is missing or changed. Only R snaps are held back.",
         };
-        Helpers.ShowClickBlocking(text, installed, _clickFilter.Status != ClickFilter.State.NoLibrary);
+        Casting.ShowClickBlocking(text, installed, _clickFilter.Status != ClickFilter.State.NoLibrary);
     }
 
     private async Task SetUpDriver(bool install)

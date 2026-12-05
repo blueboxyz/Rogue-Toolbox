@@ -1,0 +1,49 @@
+<UserControl x:Class="RogueToolbox.MenuPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Auto menu" Style="{DynamicResource PageTitle}"/>
+        </StackPanel>
+        <TextBlock Text="Presses keys for you. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox x:Name="MenuBox" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="MenuChanged"
+                              AutomationProperties.Name="Menu on a key"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Menu on a key" Style="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="One press of your key presses the game's Menu button once, only with the hotbar showing and chat closed. It works with macros off."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=MenuBox, Converter={StaticResource ShowIf}}">
+                    <WrapPanel>
+                        <TextBlock Text="Key" VerticalAlignment="Center"/>
+                        <Button x:Name="MenuKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                        <Button x:Name="MenuRemoveButton" Content="Remove"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="MenuNote" Style="{DynamicResource Note}"/>
+                    <CheckBox x:Name="MenuBlockBox" Content="Block this key from the game" Margin="0,8,0,0" Click="MenuChanged"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Roblox UI navigation" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Menuing presses this key, Enter, then the key again; the day farm does too. It is \ on a US keyboard. UI Navigation Toggle must be on in Roblox's settings."/>
+                </StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="Key" VerticalAlignment="Center"/>
+                        <Button x:Name="UiKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                        <Button x:Name="UiKeyResetButton" Content="Usual"/>
+                    </WrapPanel>
+                <TextBlock x:Name="UiKeyNote" Style="{DynamicResource Note}"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,57 @@
+<UserControl x:Class="RogueToolbox.FarmPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Day farm" Style="{DynamicResource PageTitle}"/>
+            <local:InfoIcon Text="Joins, waits 1:30 of the 1:50 forcefield, goes to the menu and joins again, until you stop it."/>
+        </StackPanel>
+        <TextBlock Text="Presses keys and brings Roblox forward by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <WrapPanel>
+                    <Button x:Name="StartButton" Content="Start" MinWidth="110" Style="{DynamicResource Primary}" Click="StartClicked"/>
+                    <TextBlock Text="Escape stops it" Style="{DynamicResource Note}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <local:InfoIcon Text="Escape in Roblox or in this app. You can use other programs meanwhile: Roblox is brought to the front for a moment to press keys, then you are put back."/>
+                </WrapPanel>
+                <TextBlock x:Name="StateText" TextWrapping="Wrap" Margin="0,8,0,0" Text="Not running."/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Options" Style="{DynamicResource Heading}"/>
+                </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="ChairBox" Content="Use a chair" VerticalAlignment="Center" Click="ChairChanged"/>
+                        <local:InfoIcon Text="Against forcefield pushing. After joining, anything with “chair” in its name is taken from the hotbar, or else the inventory, and clicked with. If that fails it goes to the menu and stops."/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <CheckBox x:Name="TimerBox" Content="Countdown on screen" VerticalAlignment="Center" Click="TimerChanged"/>
+                        <local:InfoIcon Text="Shown over every program. Drag it where you like. It turns red just before Roblox comes forward. Right-click hides it once the farm has stopped."/>
+                    </StackPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="Wait in the menu (s, 3-120)" VerticalAlignment="Center"/>
+                        <TextBox x:Name="MenuWaitBox" Width="50" Margin="8,0,0,0" TextChanged="MenuWaitChanged"/>
+                    </WrapPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Discord alert" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="A message when a day is gained, and when the farm gives up. In Discord: channel settings, Integrations, Webhooks, copy the address and paste it here. Keep it to yourself; it is saved as plain text."/>
+                </StackPanel>
+                <PasswordBox x:Name="WebhookBox" AutomationProperties.Name="Webhook address" PasswordChanged="WebhookChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="TestButton" Content="Send a test" Click="TestClicked"/>
+                    <TextBlock x:Name="WebhookNote" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

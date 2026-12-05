@@ -6,7 +6,7 @@ using System.Windows.Input;
 namespace RogueToolbox;
 
 /// <summary>Where macros are made. Running them is <see cref="MacroRunner"/>'s job.</summary>
-public partial class MacrosPage : UserControl
+public partial class MacrosPage : UserControl, IKeyPage
 {
     private MacroStore _store = null!;
     private Func<IReadOnlyList<string>> _itemNames = null!;
@@ -209,7 +209,7 @@ public partial class MacrosPage : UserControl
         (MacroAction.PressKey, "Press other key"),
         (MacroAction.LeftClick, "Left click in game"),
         (MacroAction.RightClick, "Right click in game"),
-        (MacroAction.ClickMenu, "Click Menu button"),
+        (MacroAction.ClickMenu, "Press Menu (UI navigation)"),
         (MacroAction.Turn180, "Turn 180°"),
         (MacroAction.Wait, "Wait (ms)"),
     ];

@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace RogueToolbox;
 
 /// <summary>The hold-to-click auto clicker's settings.</summary>
-public partial class ClickerPage : UserControl
+public partial class ClickerPage : UserControl, IKeyPage
 {
     private MacroStore? _store;   // null while the page is being filled in
     private Action _save = null!;

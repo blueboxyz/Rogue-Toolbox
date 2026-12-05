@@ -6,7 +6,7 @@
         <local:CooldownConverter x:Key="Cooldown"/>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="Hotbar" Style="{DynamicResource PageTitle}"/>
+        <TextBlock Text="Hotbar" Style="{DynamicResource PageTitle}" Margin="0,0,0,10"/>
 
         <Border Style="{DynamicResource CardBox}">
             <WrapPanel>
@@ -20,7 +20,10 @@
 
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="On your keys" Style="{DynamicResource Heading}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="On your keys" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Read from the game by itself. F2 reads it again, F4 resets all cooldowns. Press a slot key, then click: left for M1, right (or R) for M2 or snap."/>
+                </StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -30,14 +33,15 @@
                     <StackPanel x:Name="LeftSlots"/>
                     <StackPanel x:Name="RightSlots" Grid.Column="2"/>
                 </Grid>
-                <TextBlock Style="{DynamicResource Note}"
-                           Text="Read automatically. F2 reads it again, F4 resets all cooldowns. Press a slot key, then click: left for M1, right (or R) for M2 or snap."/>
             </StackPanel>
         </Border>
 
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Moves" Style="{DynamicResource Heading}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Moves" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Leave your values blank to use the database."/>
+                </StackPanel>
                 <DataGrid x:Name="MoveGrid" Height="300" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="False"
                           CanUserSortColumns="False" SelectionMode="Single" HeadersVisibility="Column"
                           CellEditEnding="MoveEdited">
@@ -47,10 +51,7 @@
                         <DataGridTextColumn Header="M2/snap" Width="70" Binding="{Binding Cooldown2, Converter={StaticResource Cooldown}}"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <DockPanel Margin="0,6,0,0">
-                    <Button DockPanel.Dock="Left" Content="Delete selected move" VerticalAlignment="Top" Click="DeleteMove"/>
-                    <TextBlock Text="Leave your values blank to use the database." Style="{DynamicResource Note}" Margin="10,4,0,0"/>
-                </DockPanel>
+                <Button Content="Delete selected move" HorizontalAlignment="Left" Margin="0,8,0,0" Click="DeleteMove"/>
             </StackPanel>
         </Border>
     </StackPanel>

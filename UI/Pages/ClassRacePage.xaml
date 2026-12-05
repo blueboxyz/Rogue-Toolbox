@@ -1,22 +1,31 @@
 <UserControl x:Class="RogueToolbox.ClassRacePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="Class and race specific" Style="{DynamicResource PageTitle}"/>
-        <TextBlock x:Name="ProfileNote" Style="{DynamicResource Note}" Margin="0,0,0,10"/>
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Class and race" Style="{DynamicResource PageTitle}"/>
+            <local:InfoIcon Text="Saved with each profile. A move's timer also needs the move on your hotbar or in the inventory."/>
+        </StackPanel>
+        <TextBlock x:Name="ProfileNote" Style="{DynamicResource Note}" Margin="0,2,0,10"/>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Races" Style="{DynamicResource Heading}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Races" Style="{DynamicResource Heading}"/>
+                </StackPanel>
                 <StackPanel x:Name="RacePanel"/>
             </StackPanel>
         </Border>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Classes" Style="{DynamicResource Heading}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Classes" Style="{DynamicResource Heading}"/>
+                </StackPanel>
                 <StackPanel x:Name="ClassPanel"/>
             </StackPanel>
         </Border>
-        <TextBlock Style="{DynamicResource Note}" Margin="0,0,0,10"
-                   Text="A move's timer also needs the move on your hotbar or in the inventory. Dodge counters and mana dashes are read from the screen and have not been checked in game."/>
     </StackPanel>
 </UserControl>

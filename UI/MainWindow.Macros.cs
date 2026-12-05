@@ -19,9 +19,12 @@ public partial class MainWindow
         _macros = MacroStore.Load(out var warning);
         if (warning is not null) Status.Text = warning;
         var game = new LiveMacroGame(
-            () => GameWindow.IsFocused() && Listening && _scanner.HotbarVisible, _inventory, _gameCapture, _database);
+            () => GameWindow.IsFocused() && Listening && _scanner.HotbarVisible, _inventory, _database);
         Macros.Setup(_macros, ItemNames, SaveMacros);
-        Helpers.Setup(_macros, SaveMacros);
+        Casting.Setup(_macros, SaveMacros);
+        Movement.Setup(_macros, SaveMacros);
+        MenuKeys.Setup(_macros, SaveMacros);
+        Bard.Setup(_macros, SaveMacros);
         Clicker.Setup(_macros, SaveMacros);
         ShowSwitches();
         var sender = new InputSender();
@@ -36,7 +39,7 @@ public partial class MainWindow
         // from the clicker's own thread, so they only read things that are safe to read there.
         _clicker = new AutoClicker(sender, _macros.Clicker,
             GameWindow.IsFocused,
-            () => !_runner.Running && !_overInventory && GameWindow.IsUnderMouse());
+            () => !_runner.Running && _farmStop is null && !_overInventory && GameWindow.IsUnderMouse());
         _input.OwnKeyPressed += OnMacroKey;
         // A run begins only in the game itself; once running, only losing the keyboard ends it.
         _running = new RunControls(sender, _macros.Running,
@@ -52,11 +55,11 @@ public partial class MainWindow
         _input.Intercept = _running.Intercept;
         _input.InterceptLeft = _running.InterceptLeft;
         SetUpBackfire();
+        SetUpFarm(sender);
         _watchTimer.Tick += (_, _) => _running.Check();
         // Only while the macro would really run: in menus and chat the key does what it always did.
-        _input.ShouldBlock = key => !Macros.Capturing && !Clicker.Capturing && !Helpers.Capturing && !AppSettings.Capturing
-                                    && !_input.TypingInChat
-                                    && game.CanRun && Blocks(key);
+        _input.ShouldBlock = key => !CapturingKey && !_input.TypingInChat
+                                    && _farmStop is null && game.CanRun && Blocks(key);
         _input.OwnLeftButton += down =>
         {
             // Only an attack starts it; letting go is always passed on.
@@ -123,24 +126,9 @@ public partial class MainWindow
 
     private void OnMacroKey(MacroKey key)
     {
-        if (Macros.Capturing)
+        if (KeyPages.FirstOrDefault(page => page.Capturing) is { } waiting)
         {
-            Macros.Offer(key);
-            return;
-        }
-        if (Helpers.Capturing)
-        {
-            Helpers.Offer(key);
-            return;
-        }
-        if (Clicker.Capturing)
-        {
-            Clicker.Offer(key);
-            return;
-        }
-        if (AppSettings.Capturing)
-        {
-            AppSettings.Offer(key);
+            waiting.Offer(key);
             return;
         }
         // In any program, but not while the key is part of a chat message.
@@ -152,6 +140,8 @@ public partial class MainWindow
         // Escape stops whatever is pressing things.
         if (key == new MacroKey(MacroKeys.Escape, false))
         {
+            // Escape in another program is not meant for the farm, which runs behind it.
+            if (GameWindow.IsFocused() || IsActive) StopFarm();
             _runner.Stop();
             _clicker.Release();
             _running.Stop();
@@ -164,7 +154,7 @@ public partial class MainWindow
             ToggleClicker();
             return;
         }
-        if (_input.TypingInChat || !GameWindow.IsFocused()) return;
+        if (_input.TypingInChat || !GameWindow.IsFocused() || _farmStop is not null) return;
         if (_macros.Menu.Enabled && _macros.Menu.Opens(key))
         {
             _ = RunMacroAsync(_macros.Menu.AsMacro());
@@ -184,6 +174,7 @@ public partial class MainWindow
         if (_runner.Running) return;
         _runner.InventoryKey = _macros.InventoryKey;
         _runner.ShiftLockKey = _macros.ShiftLockKey;
+        _runner.UiKey = _macros.UiKey;
         _runner.StepDelayMs = _macros.StepDelayMs;
         try
         {
@@ -225,17 +216,31 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The status bar says which of the things that press keys or click are switched on.</summary>
+    /// <summary>
+    /// What is switched on that presses keys or clicks: named in the status bar, and a dot in the page list.
+    /// </summary>
     private void ShowSwitches()
     {
         var run = _macros.Running;
-        static string OnOff(bool on) => on ? "on" : "off";
-        MacrosState.Text = "Macros: " + OnOff(_macros.Enabled);
-        MenuState.Text = "Auto menu: " + OnOff(_macros.Menu.Enabled && _macros.Menu.Key.IsSet);
-        RunState.Text = "Running: " + OnOff(run.Directions || run.BlockRun || run.CastRun || run.MoveStack);
-        ChargeState.Text = "G tapping: " + OnOff(run.ChargeSpam);
-        ShieldState.Text = "Mana shield: " + OnOff(_macros.Shield.Enabled);
-        BackfireState.Text = "Anti backfire: " + OnOff(_macros.Backfire.Enabled);
-        ClickerState.Text = "Auto clicker: " + OnOff(_macros.Clicker.Enabled);
+        var running = run.Directions || run.BlockRun || run.CastRun || run.MoveStack;
+        var menu = _macros.Menu.Enabled && _macros.Menu.Key.IsSet;
+        var farm = _farmStop is not null;
+        var on = new (string Name, bool On)[]
+        {
+            ("Anti backfire", _macros.Backfire.Enabled), ("Mana shield", _macros.Shield.Enabled),
+            ("Running", running), ("G tapping", run.ChargeSpam), ("Macros", _macros.Enabled),
+            ("Auto clicker", _macros.Clicker.Enabled), ("Auto menu", menu), ("Auto bard", _macros.Bard.Enabled),
+            ("Day farm", farm),
+        }.Where(feature => feature.On).Select(feature => feature.Name).ToList();
+        PressingState.Text = on.Count > 0 ? "On: " + string.Join(", ", on) : "Nothing presses keys or clicks for you.";
+
+        NavState.SetOn(CastingNav, _macros.Backfire.Enabled || _macros.Shield.Enabled);
+        NavState.SetOn(MovementNav, running || run.ChargeSpam);
+        NavState.SetOn(MacrosNav, _macros.Enabled);
+        NavState.SetOn(ClickerNav, _macros.Clicker.Enabled);
+        NavState.SetOn(MenuKeysNav, menu);
+        NavState.SetOn(BardNav, _macros.Bard.Enabled);
+        NavState.SetOn(FarmNav, farm);
+        NavState.SetOn(SharingNav, _config.Share.Enabled);
     }
 }

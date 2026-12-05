@@ -49,6 +49,9 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
     /// <summary>What the last look came back with, for the diagnostic log.</summary>
     public string LastLook { get; private set; } = "not looked yet";
 
+    /// <summary>The words last read on each slot that could be seen.</summary>
+    public IReadOnlyDictionary<int, string> Texts { get; private set; } = new Dictionary<int, string>();
+
     /// <summary>Which slot the latest look showed as equipped.</summary>
     public Equip Equipped { get; private set; } = Equip.Unknown;
 
@@ -66,6 +69,7 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
         _lastSeen.Clear();
         _moving.Clear();
         _slots.Clear();
+        Texts = new Dictionary<int, string>();
         _visible = _assigned = "";
     }
 
@@ -159,6 +163,7 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
                 if (_cache.TryGet(strip, rect, out var text)) texts[slot] = text;
         }
 
+        Texts = texts;
         var visible = string.Join(",", texts.Keys.Order());
         if (visible != _visible)
         {

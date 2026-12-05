@@ -1,5 +1,5 @@
 # Brings a git copy of the app up to date. Only ever moves forward: your own changes and commits are never
-# overwritten. Used by start.ps1; tests\launcher.ps1 tries it against made-up repositories.
+# overwritten. Used by start.ps1.
 
 # Runs a program without a window, calling $Idle while waiting so a window stays alive.
 function Invoke-Quiet([string] $File, [string] $Arguments, [string] $Folder, [int] $Seconds, [scriptblock] $Idle) {

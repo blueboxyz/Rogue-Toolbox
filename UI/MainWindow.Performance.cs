@@ -2,7 +2,7 @@ using System.Windows.Threading;
 
 namespace RogueToolbox;
 
-/// <summary>The performance part of the App page: the processor use in words, and the two graphs.</summary>
+/// <summary>The Performance page: the processor use in words, and the two graphs.</summary>
 public partial class MainWindow
 {
     private readonly CpuUsage _cpu = new(Environment.ProcessorCount);
@@ -24,7 +24,7 @@ public partial class MainWindow
             _cpuStretch.Add(used, elapsed, false);   // the start-up is not part of the first point
             _cpuTimer.Start();
         };
-        AppSettings.IsVisibleChanged += (_, _) => AppSettings.ShowHistory(_history);
+        Performance.IsVisibleChanged += (_, _) => Performance.ShowHistory(_history);
         Closed += (_, _) =>
         {
             _cpuTimer.Stop();
@@ -41,14 +41,14 @@ public partial class MainWindow
         _cpuStretch.Add(times.Used, times.Elapsed, inGame);
         _history.Add(new PerformanceSample(times.Elapsed, _cpuStretch.Now, _delays?.Take() ?? 0, inGame));
         if (times.Elapsed - _cpuShownAt >= TimeSpan.FromSeconds(1)) ShowCpu(times);
-        AppSettings.ShowHistory(_history);
+        Performance.ShowHistory(_history);
     }
 
     private void ShowCpu((TimeSpan Used, TimeSpan Elapsed) times)
     {
         _cpuShownAt = times.Elapsed;
         _cpu.Add(times.Used, times.Elapsed, GameWindow.IsFocused() && Listening);
-        AppSettings.ShowCpu($"Used by Rogue Toolbox: {_cpu.Now:0.0} % now  |  {_cpu.Average:0.0} % average since start  |  " +
+        Performance.ShowCpu($"Used by Rogue Toolbox: {_cpu.Now:0.0} % now  |  {_cpu.Average:0.0} % average since start  |  " +
                        (_cpu.InGame is { } game ? $"{game:0.0} % average in game" : "not measured in game yet"));
     }
 }

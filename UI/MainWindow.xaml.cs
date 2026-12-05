@@ -114,14 +114,13 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         Hotbar.CommitEdit();
-        Macros.Leave();
-        Clicker.Leave();
-        Helpers.Leave();
-        AppSettings.Leave();
+        foreach (var page in KeyPages) page.Leave();
         SaveConfig();
         _watchTimer.Stop();
         UpdateEveryFrame(false);
         _sessionTimer.Stop();
+        StopFarm();
+        CloseFarmTimer();
         _clicker.Release();
         _input.Dispose();
         _clickFilter.Dispose();

@@ -1,34 +1,55 @@
 <UserControl x:Class="RogueToolbox.TimersPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="Timers" Style="{DynamicResource PageTitle}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Timers" Style="{DynamicResource PageTitle}"/>
+        </StackPanel>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Shown on the overlay" Style="{DynamicResource Heading}"/>
-                <CheckBox x:Name="CooldownTimersBox" Content="Cooldown timers" Click="OptionChanged"/>
-                <CheckBox x:Name="SnapTimersBox" Content="Snap timers" Margin="0,6,0,0" Click="OptionChanged"/>
-                <CheckBox x:Name="OneSnapBox" Content="One snap timer above the hotbar instead of on each spell" Margin="0,6,0,0" Click="OptionChanged"/>
-                <CheckBox x:Name="SecondsBox" Content="Show seconds on the timers" Margin="0,6,0,0" Click="OptionChanged"/>
-                <CheckBox x:Name="ManaMarksBox" Content="Casting ranges on the mana bar" Margin="0,6,0,0" Click="OptionChanged"
-                          ToolTip="The frame on the mana bar and the equipped spell's ranges. Anti backfire works with them hidden too."/>
-                <TextBlock Text="Hidden timers are still tracked." Style="{DynamicResource Note}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="On the overlay" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Hidden timers are still tracked."/>
+                </StackPanel>
+                    <CheckBox x:Name="CooldownTimersBox" Content="Cooldown timers" Click="OptionChanged"/>
+                    <CheckBox x:Name="SnapTimersBox" Content="Snap timers" Margin="0,6,0,0" Click="OptionChanged"/>
+                    <CheckBox x:Name="OneSnapBox" Content="One snap timer above the hotbar" Margin="22,6,0,0" Click="OptionChanged"
+                              Visibility="{Binding IsChecked, ElementName=SnapTimersBox, Converter={StaticResource ShowIf}}"/>
+                    <CheckBox x:Name="SecondsBox" Content="Show seconds" Margin="0,6,0,0" Click="OptionChanged"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <CheckBox x:Name="ManaMarksBox" Content="Casting ranges on the mana bar" VerticalAlignment="Center" Click="OptionChanged"/>
+                        <local:InfoIcon Text="A frame on the mana bar with the equipped spell's ranges. Anti backfire works with it hidden too."/>
+                    </StackPanel>
             </StackPanel>
         </Border>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Optional timers" Style="{DynamicResource Heading}"/>
-                <CheckBox x:Name="DodgeTimersBox" Content="Dodge timer: dash" ToolTip="Double jump is on the Class and race page." Click="OptionChanged"/>
-                <CheckBox x:Name="PerfectBlockBox" Content="Perfect block (PB) timer" Margin="0,6,0,0" Click="OptionChanged"/>
-                <CheckBox x:Name="M2TimersBox" Content="M2 timers: right click on weapons, moves and fists" Margin="0,6,0,0" Click="OptionChanged"
-                          ToolTip="Snap casts are always tracked."/>
-                <WrapPanel Margin="0,6,0,0">
-                    <CheckBox x:Name="AssumeSnapBox" Content="Assume a cooldown for snaps with no known value, in seconds" VerticalAlignment="Center" Click="OptionChanged"
-                              ToolTip="A guess: those timers are marked with ?"/>
-                    <TextBox x:Name="AssumedSnapSecondsBox" Width="44" Margin="8,0,0,0" TextChanged="SecondsChanged"/>
-                </WrapPanel>
-                <TextBlock Style="{DynamicResource Note}"
-                           Text="Guessed from your key presses and clicks, so they can start when the game did nothing."/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Extra timers (guesses)" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="Guessed from your key presses and clicks, so they can start when the game did nothing."/>
+                </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="DodgeTimersBox" Content="Dash" VerticalAlignment="Center" Click="OptionChanged"/>
+                        <local:InfoIcon Text="Double jump is on the Class and race page."/>
+                    </StackPanel>
+                    <CheckBox x:Name="PerfectBlockBox" Content="Perfect block" Margin="0,6,0,0" Click="OptionChanged"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <CheckBox x:Name="M2TimersBox" Content="M2 on weapons, moves and fists" VerticalAlignment="Center" Click="OptionChanged"/>
+                        <local:InfoIcon Text="Snap casts are always tracked."/>
+                    </StackPanel>
+                    <WrapPanel Margin="0,6,0,0">
+                        <CheckBox x:Name="AssumeSnapBox" Content="Unknown snaps" VerticalAlignment="Center" Click="OptionChanged"/>
+                        <local:InfoIcon Text="Assumes a cooldown for snaps with no known value. Those timers are marked with ?"/>
+                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0"
+                                    Visibility="{Binding IsChecked, ElementName=AssumeSnapBox, Converter={StaticResource ShowIf}}">
+                            <TextBlock Text="Seconds" VerticalAlignment="Center"/>
+                            <TextBox x:Name="AssumedSnapSecondsBox" Width="44" Margin="8,0,0,0" TextChanged="SecondsChanged"/>
+                        </StackPanel>
+                    </WrapPanel>
             </StackPanel>
         </Border>
     </StackPanel>

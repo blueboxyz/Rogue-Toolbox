@@ -12,7 +12,7 @@ public enum MacroAction
     RightClick,
     Wait,             // Value: milliseconds
     PressKey,         // Value: a letter, or Space, Tab, Shift, Ctrl
-    ClickMenu,        // the game's Menu button, top right
+    ClickMenu,        // the game's Menu button, by Roblox UI navigation (the name is in saved files)
     Turn180,          // turns the camera around. Value: how far the mouse is moved for that
 }
 

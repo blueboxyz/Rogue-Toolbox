@@ -3,7 +3,7 @@ namespace RogueToolbox;
 /// <summary>Which keys do what, by scan code.</summary>
 public static class MacroKeys
 {
-    public const int Escape = 0x01, Backquote = 0x29, LeftShift = 0x2A;
+    public const int Escape = 0x01, Enter = 0x1C, Backquote = 0x29, LeftShift = 0x2A, Backslash = 0x2B;
 
     // Mouse buttons can start macros too; they have no scan codes, so these stand in.
     public const int MiddleButton = -1, SideButton1 = -2, SideButton2 = -3;

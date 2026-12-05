@@ -2,52 +2,57 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="App" Style="{DynamicResource PageTitle}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Settings" Style="{DynamicResource PageTitle}"/>
+        </StackPanel>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="Game" Style="{DynamicResource Heading}"/>
-                <CheckBox x:Name="RobloxOnly" Content="Only react while Rogue Lineage (Gaia or Khei) is focused" Click="RobloxOnlyChanged"/>
-                <WrapPanel Margin="0,8,0,0">
-                    <TextBlock Text="If the place is not detected, tick it:" Margin="0,0,10,0"/>
-                    <CheckBox x:Name="GaiaBox" Content="Gaia" Margin="0,0,12,0" Click="PlaceChosen" ToolTip="A tick overrules the detection"/>
-                    <CheckBox x:Name="KheiBox" Content="Khei" Click="PlaceChosen" ToolTip="A tick overrules the detection"/>
-                </WrapPanel>
-                <TextBlock x:Name="GameText" Style="{DynamicResource Note}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Game" Style="{DynamicResource Heading}"/>
+                </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="RobloxOnly" Content="Only react while Rogue Lineage is focused" VerticalAlignment="Center" Click="RobloxOnlyChanged"/>
+                        <local:InfoIcon Text="In Gaia or Khei."/>
+                    </StackPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="Place" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="GaiaBox" Content="Gaia" Margin="0,0,12,0" VerticalAlignment="Center" Click="PlaceChosen"/>
+                        <CheckBox x:Name="KheiBox" Content="Khei" VerticalAlignment="Center" Click="PlaceChosen"/>
+                        <local:InfoIcon Text="Detected by itself. Tick one only if that fails; a tick overrules the detection."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="GameText" Style="{DynamicResource Note}"/>
             </StackPanel>
         </Border>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
-                <TextBlock Text="This window" Style="{DynamicResource Heading}"/>
-                <CheckBox x:Name="OnTopBox" Content="Keep on top of other windows" Click="OnTopChanged"/>
-                <WrapPanel Margin="0,8,0,0">
-                    <TextBlock Text="Key that brings it to the front" VerticalAlignment="Center"/>
-                    <Button x:Name="FrontKeyButton" MinWidth="80" Margin="8,0,6,0"/>
-                    <Button x:Name="FrontRemoveButton" Content="Remove"/>
-                </WrapPanel>
-                <TextBlock x:Name="FrontNote" Style="{DynamicResource Note}"
-                           Text="Works from any program, also when the window is minimized. The key reaches that program too."/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="This window" Style="{DynamicResource Heading}"/>
+                </StackPanel>
+                    <CheckBox x:Name="OnTopBox" Content="Keep on top of other windows" Click="OnTopChanged"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="Key that brings it to the front" VerticalAlignment="Center"/>
+                        <Button x:Name="FrontKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                        <Button x:Name="FrontRemoveButton" Content="Remove"/>
+                        <local:InfoIcon Text="Works from any program, also when the window is minimized. The key reaches that program too."/>
+                    </WrapPanel>
+                    <TextBlock x:Name="FrontNote" Style="{DynamicResource Note}"/>
             </StackPanel>
         </Border>
-        <Border Style="{DynamicResource CardBox}">
-            <StackPanel>
-                <TextBlock Text="Overlay box position" Style="{DynamicResource Heading}"/>
-                <WrapPanel x:Name="LayoutPanel"/>
-                <CheckBox x:Name="AlignBox" Content="Show outlines on all slots (visible once you switch to Roblox)" Margin="0,4,0,0"/>
-                <TextBlock Style="{DynamicResource Note}" Text="In pixels. Only places the line-up outlines until the hotbar has been found."/>
-            </StackPanel>
-        </Border>
-        <Border Style="{DynamicResource CardBox}">
-            <StackPanel>
-                <TextBlock Text="Performance" Style="{DynamicResource Heading}"/>
-                <TextBlock x:Name="CpuText" TextWrapping="Wrap"/>
-                <TextBlock Text="CPU used by Rogue Toolbox, last 5 minutes" Margin="0,10,0,2"/>
-                <local:PerformanceGraph x:Name="CpuGraph" Height="110"/>
-                <TextBlock Text="Longest wait for the app to respond, last 5 minutes" Margin="0,10,0,2"/>
-                <local:PerformanceGraph x:Name="DelayGraph" Height="110"/>
-                <TextBlock Style="{DynamicResource Note}"
-                           Text="Shaded: the game was in front. Point at a graph to read a moment."/>
-            </StackPanel>
-        </Border>
+        <Expander Header="Advanced: overlay box position">
+            <Border Style="{DynamicResource CardBox}" Margin="0,6,0,10">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="In pixels" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="Only places the line-up outlines until the hotbar has been found."/>
+                    </StackPanel>
+                    <WrapPanel x:Name="LayoutPanel"/>
+                    <CheckBox x:Name="AlignBox" Content="Show outlines on all slots (in Roblox)" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </Expander>
     </StackPanel>
 </UserControl>

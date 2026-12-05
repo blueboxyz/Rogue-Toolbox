@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- Day farm (its own page): joins, menus 1:30 into the forcefield and joins again until stopped, with an optional chair
+  against being pushed. It works while you use other programs, bringing Roblox forward only to press keys, and shows
+  a countdown on screen.
+- Discord alert through a webhook when a day is gained, and when the day farm gives up.
+
+### Changed
+- New layout: pages grouped into Overlay, Combat, Automation and App; Combat helpers split into Casting, Movement,
+  Auto menu and Auto bard; Performance has its own page.
+- Features have on/off switches, with their options shown once they are on. Longer explanations moved behind "i"
+  icons. A dot in the page list marks what is on.
+- The mana shield is off to begin with. Settings you already saved stay as they are.
+- Auto menu and the macros' menu step use Roblox UI navigation (\, Enter, \) instead of finding and clicking the Menu
+  button.
+
 ## 1.1.0
 
 ### Added

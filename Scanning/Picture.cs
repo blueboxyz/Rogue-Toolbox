@@ -29,7 +29,7 @@ public sealed class Picture : IDisposable
         _bytes = ArrayPool<byte>.Shared.Rent(Math.Max(1, width * height * 4));
     }
 
-    /// <summary>A copy of a WPF picture (tests, and the screen copy used when window capture fails).</summary>
+    /// <summary>A copy of a WPF picture, such as the screen copy used when window capture fails.</summary>
     public static Picture From(BitmapSource image)
     {
         var source = image.Format == PixelFormats.Bgr32 || image.Format == PixelFormats.Bgra32

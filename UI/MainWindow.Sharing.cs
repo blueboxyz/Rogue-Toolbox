@@ -86,6 +86,7 @@ public partial class MainWindow
             _shareTimer.Start();
         }
         Sharing.ShowStatus(_shareProblem.Length > 0 ? _shareProblem : "Connecting...");
+        if (_macros is not null) ShowSwitches();
     }
 
     private async Task ShareTickAsync()

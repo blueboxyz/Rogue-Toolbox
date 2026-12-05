@@ -1,6 +1,6 @@
 namespace RogueToolbox;
 
-/// <summary>Auto menu: one key that clicks the game's Menu button.</summary>
+/// <summary>Auto menu: one key that presses the game's Menu button.</summary>
 public class MenuSettings
 {
     public bool Enabled { get; set; }

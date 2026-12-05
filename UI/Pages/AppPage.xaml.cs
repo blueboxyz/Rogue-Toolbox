@@ -3,8 +3,8 @@ using System.Windows.Controls;
 
 namespace RogueToolbox;
 
-/// <summary>The game being played, the overlay's position and the processor use.</summary>
-public partial class AppPage : UserControl
+/// <summary>The game being played, this window, and the overlay's position.</summary>
+public partial class AppPage : UserControl, IKeyPage
 {
     private Config _config = null!;
     private Action _save = null!, _placeChosen = null!, _robloxOnlyChanged = null!;
@@ -52,20 +52,10 @@ public partial class AppPage : UserControl
         _saveWindow();
     }
 
-    /// <summary>Draws the newest readings, when the graphs can be seen.</summary>
-    public void ShowHistory(PerformanceHistory history)
-    {
-        if (!IsVisible) return;
-        CpuGraph.Show(history, sample => sample.Cpu, "0.0", "%", smallestTop: 5);
-        DelayGraph.Show(history, sample => sample.DelayMs, "0", "ms", smallestTop: 100);
-    }
-
     /// <summary>Line-up outlines are wanted on all slots.</summary>
     public bool AlignOutlines => AlignBox.IsChecked == true;
 
     public void ShowGame(string text) => GameText.Text = text;
-
-    public void ShowCpu(string text) => CpuText.Text = text;
 
     private void PlaceChosen(object sender, RoutedEventArgs e)
     {

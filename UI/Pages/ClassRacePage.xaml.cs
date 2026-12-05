@@ -20,15 +20,18 @@ public partial class ClassRacePage : UserControl
             var box = new CheckBox
             {
                 Content = new TextBlock { Text = $"{trait.Group}: {trait.Label}", TextWrapping = TextWrapping.Wrap },
-                Margin = new Thickness(0, 0, 0, 6),
+                VerticalAlignment = VerticalAlignment.Center,
             };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            row.Children.Add(box);
+            if (trait.Info.Length > 0) row.Children.Add(new InfoIcon { Text = trait.Info });
             box.Click += (_, _) =>
             {
                 _profile().Switches[trait.Id] = box.IsChecked == true;
                 _changed();
             };
             _boxes[trait.Id] = box;
-            (trait.IsClass ? ClassPanel : RacePanel).Children.Add(box);
+            (trait.IsClass ? ClassPanel : RacePanel).Children.Add(row);
         }
         Opened();
     }
@@ -37,7 +40,7 @@ public partial class ClassRacePage : UserControl
     public void Opened()
     {
         var profile = _profile();
-        ProfileNote.Text = $"Saved with each profile. These are for \"{profile.Name}\".";
+        ProfileNote.Text = $"Profile: {profile.Name}";
         foreach (var (id, box) in _boxes) box.IsChecked = Traits.IsOn(profile, id);
     }
 

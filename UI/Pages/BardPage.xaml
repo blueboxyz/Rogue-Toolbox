@@ -1,0 +1,45 @@
+<UserControl x:Class="RogueToolbox.BardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf"/>
+    </UserControl.Resources>
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Auto bard" Style="{DynamicResource PageTitle}"/>
+        </StackPanel>
+        <TextBlock Text="Moves the mouse and clicks for you. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <DockPanel>
+                    <CheckBox x:Name="BardBox" DockPanel.Dock="Right" Style="{DynamicResource Switch}" Click="BardChanged"
+                              AutomationProperties.Name="Click the song's notes"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Click the song's notes" Style="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                        <local:InfoIcon Text="While Roblox is in front, each note is clicked when its white ring reaches the dark rim. The mouse is moved onto the note, so leave Shiftlock off while playing."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=BardBox, Converter={StaticResource ShowIf}}">
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="BardHumanBox" Content="Humanise" VerticalAlignment="Center" Click="BardChanged"/>
+                        <local:InfoIcon Text="Glides to each note and clicks a little off the middle and the beat."/>
+                    </StackPanel>
+                    <StackPanel Margin="0,8,0,0">
+                    <WrapPanel>
+                        <TextBlock Text="Only while holding" VerticalAlignment="Center"/>
+                        <Button x:Name="BardKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                        <Button x:Name="BardRemoveButton" Content="Remove"/>
+                    </WrapPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="BardKeyNote" Style="{DynamicResource Note}"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="Click earlier (-) or later (+), ms" VerticalAlignment="Center"/>
+                        <TextBox x:Name="BardOffsetBox" Width="50" Margin="8,0,0,0" TextChanged="BardOffsetChanged"/>
+                        <local:InfoIcon Text="Up to 300 either way. The game's error meter shows how close the clicks are."/>
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
