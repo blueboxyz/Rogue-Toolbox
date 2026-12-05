@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+### Changed
+- The app has its own icon: the seer symbol.
+
 ## 1.5.0
 
 ### Added
