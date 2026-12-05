@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.10
+## 1.1.0
 
 ### Added
 - Auto bard: clicks the bard song's notes as their ring reaches the rim (Combat helpers page, off to begin with),
