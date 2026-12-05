@@ -28,7 +28,14 @@ public partial class FarmPage : UserControl
         ShowWebhook();
     }
 
-    public void ShowRunning(bool running) => StartButton.Content = running ? "Stop" : "Start";
+    /// <summary>Which Roblox to farm on.</summary>
+    public ClientPicker Client => ClientBox;
+
+    public void ShowRunning(bool running)
+    {
+        StartButton.Content = running ? "Stop" : "Start";
+        ClientBox.IsEnabled = !running;
+    }
 
     public void ShowState(string text) => StateText.Text = text;
 

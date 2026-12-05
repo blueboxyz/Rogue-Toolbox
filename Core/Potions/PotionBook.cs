@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -14,20 +15,23 @@ public static class PotionBook
 {
     private const int MostOfOne = 20;
 
-    private static readonly Lazy<List<PotionRecipe>> Shipped = new(() =>
+    private static readonly ConcurrentDictionary<string, List<PotionRecipe>> Shipped = new();
+
+    /// <summary>The potions that come with the app, from Data/potions.txt.</summary>
+    public static IReadOnlyList<PotionRecipe> BuiltIn => From(CraftKind.Potions);
+
+    /// <summary>The recipes that come with the app for this kind of making.</summary>
+    public static IReadOnlyList<PotionRecipe> From(CraftKind kind) => Shipped.GetOrAdd(kind.Recipes, file =>
     {
-        using var stream = typeof(PotionBook).Assembly.GetManifestResourceStream("potions.txt")!;
+        using var stream = typeof(PotionBook).Assembly.GetManifestResourceStream(file)!;
         using var reader = new StreamReader(stream);
         return Parse(reader.ReadToEnd()).Recipes;
     });
 
-    /// <summary>The recipes that come with the app, from Data/potions.txt.</summary>
-    public static IReadOnlyList<PotionRecipe> BuiltIn => Shipped.Value;
-
     /// <summary>The built-in recipes and your own, by name. One of yours replaces a built-in one of the same name.</summary>
-    public static List<PotionRecipe> With(IReadOnlyList<PotionRecipe> own) =>
+    public static List<PotionRecipe> With(IReadOnlyList<PotionRecipe> own, CraftKind? kind = null) =>
     [
-        .. BuiltIn.Where(b => !own.Any(o => o.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase))).Concat(own)
+        .. From(kind ?? CraftKind.Potions).Where(b => !own.Any(o => o.Name.Equals(b.Name, StringComparison.OrdinalIgnoreCase))).Concat(own)
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase),
     ];
 

@@ -2,6 +2,7 @@
 # From summaries of the Rogue Lineage fan wiki's Merchant and Blacksmith pages; not checked in game.
 # Any name starting with "Scroll" is a scroll.
 Vile Seed: 1
+Crown Flower: 4
 Goblet: 3
 Old Ring: 6
 Old Amulet: 6

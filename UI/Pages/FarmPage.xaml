@@ -13,6 +13,7 @@
         <TextBlock Text="Presses keys and brings Roblox forward by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
+                <local:ClientPicker x:Name="ClientBox" Margin="0,0,0,8"/>
                 <WrapPanel>
                     <Button x:Name="StartButton" Content="Start" MinWidth="110" Style="{DynamicResource Primary}" Click="StartClicked"/>
                     <TextBlock Text="Escape stops it" Style="{DynamicResource Note}" VerticalAlignment="Center" Margin="12,0,0,0"/>

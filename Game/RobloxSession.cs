@@ -43,6 +43,9 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
     /// <summary>The id of the game server (job id) while in a game, otherwise null.</summary>
     public string? Server { get; private set; }
 
+    /// <summary>The account's username, from the join ticket in the log. Nothing else of the ticket is kept.</summary>
+    public string? UserName { get; private set; }
+
     public static RobloxSession ForThisUser(DateTime? startedUtc = null, bool listInBackground = false) => new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"), startedUtc)
     {
@@ -78,7 +81,7 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            (_file, Detected, Server) = (null, null, null);   // looked for again next time
+            (_file, Detected, Server, UserName) = (null, null, null, null);   // looked for again next time
         }
     }
 
@@ -104,7 +107,7 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
 
     private void Follow(string? newest)
     {
-        if (newest is not null && newest != _file) (_file, _position, Detected, Server) = (newest, 0, null, null);
+        if (newest is not null && newest != _file) (_file, _position, Detected, Server, UserName) = (newest, 0, null, null, null);
     }
 
     private void ReadNewLines(string file)
@@ -125,11 +128,16 @@ public partial class RobloxSession(string logFolder, DateTime? startedUtc = null
 
     private void Apply(string line)
     {
+        if (line.Contains("UserName") && TicketName().Match(line) is { Success: true } named) UserName = named.Groups[1].Value;
         // A place number too long to be one is a broken line, not a reason to stop reading.
         if (JoinLine().Match(line) is { Success: true } join && long.TryParse(join.Groups[2].Value, out var place))
             (Server, Detected) = (join.Groups[1].Value, place);
         else if (line.Contains("leaveUGCGameInternal")) (Server, Detected) = (null, 0);
     }
+
+    // In the log the ticket is partly percent-encoded: "UserName"%3a"Name".
+    [GeneratedRegex(@"(?:""|%22)UserName(?:""|%22)(?::|%3a)(?:""|%22)([A-Za-z0-9_]{3,20})(?:""|%22)", RegexOptions.IgnoreCase)]
+    private static partial Regex TicketName();
 
     [GeneratedRegex(@"! Joining game '([^']*)' place (\d+)")]
     private static partial Regex JoinLine();

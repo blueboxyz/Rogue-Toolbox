@@ -143,6 +143,11 @@ public class RunAssist
         {
             switch (key)
             {
+                // The game may have stopped the run without anything here showing it (a hit, a skill, a charge):
+                // your own double tap of W starts it afresh instead of being taken for steering.
+                case RunKey.W when mayStart && since <= ForwardTapMs:
+                    Restart();
+                    return true;
                 case RunKey.W or RunKey.S:
                     Steer();
                     return true;
@@ -223,6 +228,15 @@ public class RunAssist
         Wait(10);
         Send(RunKey.W, true);
         BeginSteering(10);
+    }
+
+    private void Restart()
+    {
+        Hold(RunKey.Up, false);
+        Hold(RunKey.Down, false);
+        Hold(RunKey.W, false);
+        Wait(10);
+        StartRun();
     }
 
     private void BeginSteering(int tapMs)

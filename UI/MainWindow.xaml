@@ -36,6 +36,7 @@
                     <ListBoxItem x:Name="BardNav" Content="Auto bard" Tag="Bard" Style="{DynamicResource NavItem}"/>
                     <ListBoxItem x:Name="FarmNav" Content="Day farm" Tag="Farm" Style="{DynamicResource NavItem}"/>
                     <ListBoxItem x:Name="PotionsNav" Content="Potion maker" Tag="Potions" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="AnvilNav" Content="Auto blacksmith" Tag="Anvil" Style="{DynamicResource NavItem}"/>
                     <ListBoxItem Content="APP" Style="{DynamicResource NavGroup}"/>
                     <ListBoxItem x:Name="SharingNav" Content="Roblox and sharing" Tag="Sharing" Style="{DynamicResource NavItem}"/>
                     <ListBoxItem x:Name="AppSettingsNav" Content="Settings" Tag="AppSettings" Style="{DynamicResource NavItem}"/>
@@ -79,6 +80,9 @@
             </ScrollViewer>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
                 <local:PotionsPage x:Name="Potions" MaxWidth="680"/>
+            </ScrollViewer>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
+                <local:PotionsPage x:Name="Anvil" MaxWidth="680"/>
             </ScrollViewer>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
                 <local:SharingPage x:Name="Sharing" MaxWidth="680"/>

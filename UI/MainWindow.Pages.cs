@@ -40,7 +40,7 @@ public partial class MainWindow
         foreach (var keys in KeyPages) keys.Leave();
         if (page == ClassRace) ClassRace.Opened();
         if (page == Macros) Macros.Opened();
-        if (page == Sharing) RefreshInstances();
+        if (page == Sharing || page == Farm || page == Potions || page == Anvil) RefreshInstances();
     }
 
     private void DarkChanged(object sender, RoutedEventArgs e)

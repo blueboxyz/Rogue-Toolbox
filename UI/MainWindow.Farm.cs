@@ -39,10 +39,10 @@ public partial class MainWindow
             Farm.ShowState("Stop the potion maker first.");
             return;
         }
-        var roblox = RobloxWindows.List().FirstOrDefault(w => ObservedInstances.Includes(w.ProcessId));
+        var roblox = ClientFor(Farm.Client);
         if (roblox is null)
         {
-            Farm.ShowState("Roblox is not running.");
+            Farm.ShowState("That Roblox is not running.");
             return;
         }
         using var stop = _farmStop = new CancellationTokenSource();

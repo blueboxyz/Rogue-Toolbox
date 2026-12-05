@@ -27,9 +27,9 @@ public partial class SharingPage : UserControl
     public void ShowStatus(string text) => StatusText.Text = text;
 
     /// <summary>Lists the running instances. Rebuilt only when they or their places change.</summary>
-    public void ShowInstances(IReadOnlyList<(RobloxWindow Window, string Place)> instances)
+    public void ShowInstances(IReadOnlyList<(RobloxWindow Window, string Name, string Place)> instances)
     {
-        var state = string.Join(";", instances.Select(i => $"{i.Window.ProcessId} {i.Place} {ObservedInstances.Picked.Contains(i.Window.ProcessId)}"));
+        var state = string.Join(";", instances.Select(i => $"{i.Window.ProcessId} {i.Name} {i.Place} {ObservedInstances.Picked.Contains(i.Window.ProcessId)}"));
         if (state == _shown && InstancePanel.Children.Count > 0) return;
         _shown = state;
         InstancePanel.Children.Clear();
@@ -38,7 +38,7 @@ public partial class SharingPage : UserControl
             InstancePanel.Children.Add(new TextBlock { Text = "Roblox is not running." });
             return;
         }
-        foreach (var (window, place) in instances)
+        foreach (var (window, name, place) in instances)
         {
             var row = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
             var show = new Button { Content = "Show", Padding = new Thickness(10, 0, 10, 0) };
@@ -47,7 +47,7 @@ public partial class SharingPage : UserControl
             row.Children.Add(show);
             var box = new CheckBox
             {
-                Content = $"Roblox {window.ProcessId}, started {window.StartedUtc.ToLocalTime():HH:mm:ss}: {place}",
+                Content = new TextBlock { Text = $"{name}  ·  {place}, started {window.StartedUtc.ToLocalTime():HH:mm}", TextWrapping = TextWrapping.Wrap },
                 IsChecked = ObservedInstances.Picked.Contains(window.ProcessId),
                 VerticalAlignment = VerticalAlignment.Center,
             };

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+- Auto blacksmith (its own page): pick a weapon and how many, click the anvil and the hammer, and it adds the bars and
+  hammers, over and over.
+- Crown Flower has a sell price (4 silver).
+- Pick which Roblox the day farm or the potion maker runs on.
+- Roblox windows are listed as "username : character name".
+
+### Fixed
+- Running: after something stopped your run while A, S or D was held, double tapping W did nothing until you let go
+  of every key.
+
 ## 1.3.0
 
 ### Added

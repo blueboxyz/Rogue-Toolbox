@@ -72,7 +72,7 @@ public partial class MainWindow
         var picked = ObservedInstances.Picked;
         if (picked.Count > 0) ObservedInstances.Pick(picked.Where(id => _instances.Any(i => i.ProcessId == id)));
         _instanceSessions.KeepOnly(_instances.Select(i => i.ProcessId));
-        Sharing.ShowInstances(_instances.Select(i => (i, _instanceSessions.For(i).Description)).ToList());
+        ShowClients();
     }
 
     /// <summary>With more than one Roblox open, the newest log may be another one's: follow the one in front.</summary>
@@ -129,7 +129,7 @@ public partial class MainWindow
             if (_shareClient is null) return;   // switched off while waiting
             Sharing.ShowStatus(sharing.Count == 0
                 ? "No observed Roblox is in Gaia or Khei."
-                : string.Join("\n", sharing.Select(s => $"Roblox {s.Window.ProcessId}: {_share.Describe(s.Window.ProcessId, _clock.Elapsed)}")));
+                : string.Join("\n", sharing.Select(s => $"{ClientLabel(s.Window)}: {_share.Describe(s.Window.ProcessId, _clock.Elapsed)}")));
         }
         catch (Exception ex)
         {

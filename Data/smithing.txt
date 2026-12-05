@@ -1,0 +1,9 @@
+Bronze Dagger: Copper Bar, Tin Bar
+Bronze Spear: 2 Copper Bar, Tin Bar
+Bronze Sword: Copper Bar, 2 Tin Bar
+Mythril Dagger: Copper Bar, Iron Bar, Mythril Bar
+Mythril Spear: 2 Copper Bar, Iron Bar, Mythril Bar
+Mythril Sword: Copper Bar, 2 Iron Bar, Mythril Bar
+Steel Dagger: Copper Bar, Iron Bar
+Steel Spear: 2 Copper Bar, Iron Bar
+Steel Sword: Copper Bar, 2 Iron Bar

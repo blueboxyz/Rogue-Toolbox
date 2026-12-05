@@ -22,6 +22,9 @@ public class MacroStore
     /// <summary>The potion maker's recipes and choices.</summary>
     public PotionSettings Potions { get; set; } = new();
 
+    /// <summary>The auto blacksmith's recipes and choices, kept the same way.</summary>
+    public PotionSettings Smithing { get; set; } = new();
+
     public int StepDelayMs { get; set; } = 20;
 
     /// <summary>Which defaults the file has been brought up to, so that each change is made only once.</summary>
@@ -98,10 +101,14 @@ public class MacroStore
         store.Farm.Webhook ??= "";
         store.Farm.MenuWaitSeconds = Math.Clamp(store.Farm.MenuWaitSeconds, FarmSettings.ShortestWait, FarmSettings.LongestWait);
         store.Potions ??= new PotionSettings();
-        store.Potions.Recipes ??= "";
-        store.Potions.Chosen ??= "";
-        store.Potions.Amount = Math.Clamp(store.Potions.Amount, 1, PotionSettings.MostPotions);
-        store.Potions.ClickPauseMs = Math.Clamp(store.Potions.ClickPauseMs, PotionSettings.ShortestPause, PotionSettings.LongestPause);
+        store.Smithing ??= new PotionSettings();
+        foreach (var craft in new[] { store.Potions, store.Smithing })
+        {
+            craft.Recipes ??= "";
+            craft.Chosen ??= "";
+            craft.Amount = Math.Clamp(craft.Amount, 1, PotionSettings.MostPotions);
+            craft.ClickPauseMs = Math.Clamp(craft.ClickPauseMs, PotionSettings.ShortestPause, PotionSettings.LongestPause);
+        }
         if (!store.UiKey.IsSet) store.UiKey = new MacroKey(MacroKeys.Backslash, false);
         store.Shield.Upgrade();
         store.Upgrade();

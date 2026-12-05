@@ -38,6 +38,8 @@
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <!-- The potion maker's built-in recipes. -->
     <EmbeddedResource Include="Data\potions.txt" LogicalName="potions.txt" />
+    <!-- The auto blacksmith's built-in recipes. -->
+    <EmbeddedResource Include="Data\smithing.txt" LogicalName="smithing.txt" />
     <!-- Sell prices for appraising your net worth. -->
     <EmbeddedResource Include="Data\prices.txt" LogicalName="prices.txt" />
   </ItemGroup>

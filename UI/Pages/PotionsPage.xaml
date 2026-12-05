@@ -4,15 +4,16 @@
              xmlns:local="clr-namespace:RogueToolbox">
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Potion maker" Style="{DynamicResource PageTitle}"/>
-            <local:InfoIcon Text="Stand at a cauldron and press Start. A banner over the game asks you to click the water and then the stirring stick. After that it takes each ingredient from the hotbar or inventory, puts it in, stirs, and repeats."/>
+            <TextBlock x:Name="TitleText" Style="{DynamicResource PageTitle}"/>
+            <local:InfoIcon x:Name="AboutIcon"/>
         </StackPanel>
         <TextBlock Text="Presses keys and clicks by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
+                <local:ClientPicker x:Name="ClientBox" Margin="0,0,0,8"/>
                 <WrapPanel>
-                    <TextBlock Text="Potion" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="PotionBox" Width="220" Margin="8,0,16,0" AutomationProperties.Name="Potion" SelectionChanged="PotionChanged"/>
+                    <TextBlock x:Name="ThingText" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="PotionBox" Width="220" Margin="8,0,16,0" AutomationProperties.Name="Recipe" SelectionChanged="PotionChanged"/>
                     <TextBlock Text="How many (1-99)" VerticalAlignment="Center"/>
                     <TextBox x:Name="AmountBox" Width="50" Margin="8,0,0,0" TextChanged="AmountChanged"/>
                 </WrapPanel>
@@ -32,7 +33,7 @@
                     <TextBlock Text="Your own recipes" Style="{DynamicResource Heading}"/>
                     <local:InfoIcon Text="Ingredients are added in the order written, one click each. “2 Name” or “Name x2” adds it twice in a row. Write ingredient names as the game does. A line named like a built-in potion replaces it."/>
                 </StackPanel>
-                <TextBlock Text="One potion to a line:  Potion name: First ingredient, 2 Second ingredient, Third" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <TextBlock Text="One to a line:  Name: First ingredient, 2 Second ingredient, Third" TextWrapping="Wrap" Margin="0,0,0,6"/>
                 <TextBox x:Name="RecipesBox" AcceptsReturn="True" MinLines="5" MaxLines="14" VerticalScrollBarVisibility="Auto"
                          VerticalContentAlignment="Top" AutomationProperties.Name="Recipes" TextChanged="RecipesChanged"/>
                 <TextBlock x:Name="RecipeNote" TextWrapping="Wrap" Margin="0,6,0,0"/>

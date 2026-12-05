@@ -240,7 +240,7 @@ public partial class MainWindow
             ("Anti backfire", _macros.Backfire.Enabled), ("Mana shield", _macros.Shield.Enabled),
             ("Running", running), ("G tapping", run.ChargeSpam), ("Macros", _macros.Enabled),
             ("Auto clicker", _macros.Clicker.Enabled), ("Auto menu", menu), ("Auto bard", _macros.Bard.Enabled),
-            ("Day farm", farm), ("Potion maker", _potionStop is not null),
+            ("Day farm", farm), (_crafting?.Kind.Name ?? "Potion maker", _potionStop is not null),
         }.Where(feature => feature.On).Select(feature => feature.Name).ToList();
         PressingState.Text = on.Count > 0 ? "On: " + string.Join(", ", on) : "Nothing presses keys or clicks for you.";
 
@@ -251,7 +251,8 @@ public partial class MainWindow
         NavState.SetOn(MenuKeysNav, menu);
         NavState.SetOn(BardNav, _macros.Bard.Enabled);
         NavState.SetOn(FarmNav, farm);
-        NavState.SetOn(PotionsNav, _potionStop is not null);
+        NavState.SetOn(PotionsNav, _crafting == Potions);
+        NavState.SetOn(AnvilNav, _crafting == Anvil);
         NavState.SetOn(SharingNav, _config.Share.Enabled);
     }
 }
