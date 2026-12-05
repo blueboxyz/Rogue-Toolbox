@@ -8,7 +8,7 @@ public partial class HelpersPage : UserControl
 {
     private MacroStore? _store;   // null while the page is being filled in
     private Action _save = null!;
-    private KeyPicker _menuKey = null!;
+    private KeyPicker _menuKey = null!, _bardKey = null!;
 
     public HelpersPage() => InitializeComponent();
 
@@ -30,6 +30,16 @@ public partial class HelpersPage : UserControl
         ShieldGBox.IsChecked = store.Shield.TapG;
         ShieldDelayBox.Text = store.Shield.DelayMs.ToString();
         ShieldHoldBox.Text = store.Shield.HoldMs.ToString();
+        BardBox.IsChecked = store.Bard.Enabled;
+        BardOffsetBox.Text = store.Bard.OffsetMs.ToString();
+        BardHumanBox.IsChecked = store.Bard.Humanise;
+        _bardKey = new KeyPicker(BardKeyButton, BardRemoveButton, BardKeyNote, () => store.Bard.HoldKey,
+            key => MacroKeys.WhyNotATrigger(key, store.InventoryKey, store.ShiftLockKey) ?? store.UsedBy(key, store.Bard),
+            key =>
+            {
+                store.Bard.HoldKey = key;
+                _save();
+            });
         MenuBox.IsChecked = store.Menu.Enabled;
         MenuBlockBox.IsChecked = store.Menu.BlockKey;
         _menuKey = new KeyPicker(MenuKeyButton, MenuRemoveButton, MenuNote, () => store.Menu.Key,
@@ -43,12 +53,20 @@ public partial class HelpersPage : UserControl
     }
 
     /// <summary>True while the key button is waiting.</summary>
-    public bool Capturing => _menuKey.Capturing;
+    public bool Capturing => _menuKey.Capturing || _bardKey.Capturing;
 
-    public void Offer(MacroKey key) => _menuKey.Offer(key);
+    public void Offer(MacroKey key)
+    {
+        _menuKey.Offer(key);
+        _bardKey.Offer(key);
+    }
 
     /// <summary>The page is being left: stops waiting for a key.</summary>
-    public void Leave() => _menuKey.Leave();
+    public void Leave()
+    {
+        _menuKey.Leave();
+        _bardKey.Leave();
+    }
 
     private void MenuChanged(object sender, RoutedEventArgs e)
     {
@@ -131,6 +149,21 @@ public partial class HelpersPage : UserControl
         if (_store is null) return;
         _store.Backfire.Enabled = BackfireBox.IsChecked == true;
         _store.Backfire.Snaps = BackfireSnapsBox.IsChecked == true;
+        _save();
+    }
+
+    private void BardChanged(object sender, RoutedEventArgs e)
+    {
+        if (_store is null) return;
+        _store.Bard.Enabled = BardBox.IsChecked == true;
+        _store.Bard.Humanise = BardHumanBox.IsChecked == true;
+        _save();
+    }
+
+    private void BardOffsetChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_store is null || !int.TryParse(BardOffsetBox.Text, out var ms) || ms is < -300 or > 300) return;
+        _store.Bard.OffsetMs = ms;
         _save();
     }
 

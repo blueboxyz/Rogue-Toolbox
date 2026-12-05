@@ -28,6 +28,8 @@ public class MacroStore
 
     public BackfireSettings Backfire { get; set; } = new();
 
+    public BardSettings Bard { get; set; } = new();
+
     /// <summary>A key that clicks the game's Menu button. It works with the macros off.</summary>
     public MenuSettings Menu { get; set; } = new();
 
@@ -42,6 +44,7 @@ public class MacroStore
         if (Macros.FirstOrDefault(m => m.Key == key && m != except) is { } macro) return $"\"{macro.Name}\" uses that key.";
         if (except is not nameof(FrontKey) && BringsToFront(key)) return "The key that brings the app forward uses that (App page).";
         if (except != Clicker && Clicker.Toggles(key)) return "The auto clicker's on/off key uses that.";
+        if (except != Bard && Bard.HoldKey.IsSet && Bard.HoldKey == key) return "Auto bard's hold key uses that.";
         return except != Menu && Menu.Opens(key) ? "Auto menu uses that key." : null;
     }
 
@@ -77,6 +80,8 @@ public class MacroStore
         store.Running ??= new RunSettings();
         store.Shield ??= new ShieldSettings();
         store.Backfire ??= new BackfireSettings();
+        store.Bard ??= new BardSettings();
+        store.Bard.OffsetMs = Math.Clamp(store.Bard.OffsetMs, -300, 300);
         store.Menu ??= new MenuSettings();
         store.Shield.Upgrade();
         store.Upgrade();

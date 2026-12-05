@@ -11,6 +11,7 @@ public partial class MainWindow
     private AutoClicker _clicker = null!;
     private RunControls _running = null!;
     private ChargeTapper _charging = null!;
+    private BardPlayer? _bard;
     private volatile bool _overInventory;
 
     private void SetUpMacros()
@@ -25,6 +26,10 @@ public partial class MainWindow
         ShowSwitches();
         var sender = new InputSender();
         SetUpShield(sender);
+        // Any song, but only with the game in front: the mouse is moved onto each note.
+        _bard = new BardPlayer(GameWindow.Area, area => _gameCapture.Capture(area, new Int32Rect(0, 0, area.Width, area.Height)),
+            new BardMouse(sender), _macros.Bard, () => GameWindow.IsFocused() && Listening,
+            () => _macros.Bard.HoldKey is not { IsSet: true } key || KeyState.IsDown(key));
         SetUpFront(sender);
         _runner = new MacroRunner(game, sender);
         // Any Roblox game, as long as it is in front. A running macro has the mouse to itself. These are asked

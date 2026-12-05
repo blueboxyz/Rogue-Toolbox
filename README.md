@@ -43,7 +43,7 @@ Everything is in one window, with the pages listed down the left side:
 | Timers | Which timers are drawn, and the optional ones |
 | Class and race | Switches for what only one race or class has |
 | Macros | Your macros, the inventory and Shiftlock keys, and the pause between steps |
-| Combat helpers | Auto menu, running, G tapping and the mana shield |
+| Combat helpers | Auto menu, running, G tapping, anti backfire, the mana shield and auto bard |
 | Auto clicker | The auto clicker |
 | Sharing | Roblox instances and health sharing |
 | App | Only in Rogue Lineage, Gaia or Khei by hand, the window's own settings, the overlay's box position and performance |
@@ -287,6 +287,37 @@ Only left and right button presses pass through the app (`Input/ClickFilter.cs`,
 too busy to work out an answer, or the app closing or crashing lets clicks through as usual. Roblox's anti-cheat
 can see that the driver is installed; whether it minds is not known.
 
+## Auto bard
+
+Off to begin with; switched on under **Combat helpers**. While Roblox is in front, the app looks at the whole game
+window about 60 times a second for the bard song's notes (a light disk with a number, a dark rim, and a thin white
+ring shrinking onto it) and clicks each one when its ring reaches the rim. The mouse is moved onto the note for the
+click, so leave Shiftlock off while playing. **Click earlier (-) or later (+) by** moves every click by up to
+300 ms; the game's error meter shows how close the clicks are.
+
+- **Only while holding:** a key or mouse button to hold for it to play. Without one it plays whenever a song is on
+  screen. Notes keep being followed while the key is up, so pressing it mid-song clicks the next note on time.
+- **Humanise** (`Core/Bard/BardHumaniser.cs`): a second thread is the hand. About a quarter of a second after a
+  note appears (or a moment after the last click, if later) it sets off towards it at a relaxed pace (Fitts's law,
+  0.1 to 0.65 s). About half the time it gets there early and rests: perfectly still, or creeping a pixel or three
+  smoothly, one whole pixel at a time. Otherwise it times the glide to end just before the beat. The beat keeps getting
+  more exact while it goes. Each glide either leaves quicker and slows down gently onto the note (ease-out, about 70 %
+  and every short hop), or goes 5 to 40 px past
+  and comes back over 100 to 200 ms, slowing down onto the note (only when the glide has time for it). Short of
+  time, a glide still takes at least 80 ms rather than jumping; the click is then a little late. Glides curve, mostly to the same side as a wrist does, the more the longer and
+  steeper the move: a short, nearly level one is almost straight. A small smooth 8–12 Hz shake rides on them, and
+  their steps come unevenly, 6 to 10 ms apart. The click lands on the inner half of the disk, mostly near the middle,
+  holds the button 28 to 95 ms, and is a little early or late: a slow drift plus a small difference per note, about
+  7 ms either way typically and never more than 25 ms, well inside what the game accepts (a note only counts as missed about 180 ms after the ring
+  reaches the rim). `Tests bard <out.png> glides` draws a chain of them.
+
+How: `Scanning/BardNoteFinder.cs` finds the notes by their rims, at any window size, and measures each ring.
+`Core/Bard/BardTimer.cs` follows each note from look to look and, after three readings of a shrinking ring, works out
+when it meets the rim: the ring shrinks steadily (about 0.6 of the note's size a second, measured from a recording), and close to
+the rim it can no longer be told apart. `Macros/BardPlayer.cs` runs this on a thread of its own and waits to the
+millisecond for each click. `Tests bard <folder of frames>` replays frames pulled from a recording. It clicks for
+you; games can forbid that and ban for it.
+
 ## Instances and health sharing
 
 Open the **Sharing** page.
@@ -344,6 +375,7 @@ only, not the game's frame rate or the rest of the PC.
 | `Core/` | Moves, profiles, the move database and name matching |
 | `Core/Tracking/` | The cooldown rules. No Windows or UI code |
 | `Core/Movement/` | The rules for running in any direction and while blocking |
+| `Core/Bard/` | When to click each of the bard song's notes |
 | `Core/Performance/` | The processor use percentages and the readings behind the graphs |
 | `Data/` | `moves.json`, the move database |
 | `Fonts/` | Cinzel Bold and its license |
@@ -379,8 +411,8 @@ Every 0.4s -> HealthShare: HealthReader -> HealthBarFinder -> ShareClient -> Ser
 **Threads.** The keyboard and mouse hooks run on a thread of their own (`Input/InputHooks.cs`), because Windows
 waits for them on every key press and mouse move on the PC. They raise their events on the UI thread, in order,
 and ask the UI thread whether to keep a key from the game (`Platform/UiQuestion.cs`); if it is too busy to start
-on that within 150 ms the key goes on unchanged. Mouse movement never waits for the UI thread. The auto clicker
-and running keys also have their own threads; everything else runs on the UI thread, with screen searches in
+on that within 150 ms the key goes on unchanged. Mouse movement never waits for the UI thread. The auto clicker,
+running keys and auto bard also have their own threads; everything else runs on the UI thread, with screen searches in
 `Task.Run`. The UI thread never calls `SendInput` itself: Windows holds the caller until the hooks have seen the
 input, and the hooks may be waiting for the UI thread. What it sends goes from a thread of its own
 (`Input/InputSender.cs`).

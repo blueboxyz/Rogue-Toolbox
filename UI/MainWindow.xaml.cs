@@ -126,6 +126,7 @@ public partial class MainWindow : Window
         _input.Dispose();
         _clickFilter.Dispose();
         _running.Dispose();
+        _bard?.Dispose();
         _overlay.Close();
         _manaOverlay.Close();
         _inventoryOverlay.Close();

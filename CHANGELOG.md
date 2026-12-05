@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.10
+
+### Added
+- Auto bard: clicks the bard song's notes as their ring reaches the rim (Combat helpers page, off to begin with),
+  with a setting to click earlier or later, an optional key to hold for it to play, and humanised clicking
+  (gliding to each note in a curve, easing in or overshooting and coming back, clicking a little off the middle and the beat).
+
 ## 1.0.9
 
 ### Added

@@ -76,5 +76,26 @@
                 </WrapPanel>
             </StackPanel>
         </Border>
+
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <TextBlock Text="Auto bard" Style="{DynamicResource Heading}"/>
+                <CheckBox x:Name="BardBox" Content="Click the song's notes" Click="BardChanged"/>
+                <CheckBox x:Name="BardHumanBox" Content="Humanise: glide to each note, click a little off the middle and the beat" Margin="0,6,0,0" Click="BardChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="Only while holding" VerticalAlignment="Center"/>
+                    <Button x:Name="BardKeyButton" MinWidth="80" Margin="8,0,6,0"/>
+                    <Button x:Name="BardRemoveButton" Content="Remove"/>
+                </WrapPanel>
+                <TextBlock x:Name="BardKeyNote" Style="{DynamicResource Note}" Margin="0,4,0,0"
+                           Text="With no key, it plays whenever a song is on screen."/>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="Click earlier (-) or later (+) by (ms)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="BardOffsetBox" Width="50" Margin="8,0,0,0" TextChanged="BardOffsetChanged"/>
+                </WrapPanel>
+                <TextBlock Style="{DynamicResource Note}" Margin="0,6,0,0"
+                           Text="While Roblox is in front, each note is clicked when its white ring reaches the dark rim. The mouse is moved onto the note, so leave Shiftlock off while playing. Use the error meter to tune the timing."/>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

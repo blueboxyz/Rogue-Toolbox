@@ -4,9 +4,9 @@ using System.Windows.Threading;
 using RogueToolbox;
 using static Support;
 
-// Tests quick|pictures|all <project folder>      Tests frames <video> <output folder> <from,to,count>      Tests bench|macrotime <project folder>
+// Tests quick|pictures|all <project folder>      Tests frames <video> <output folder> <from,to,count>      Tests bard <folder of frames>      Tests bench|macrotime <project folder>
 var mode = args.Length > 0 ? args[0] : "quick";
-var project = args.Length > 1 && mode is not ("frames" or "manaread") ? args[1] : Directory.GetCurrentDirectory();
+var project = args.Length > 1 && mode is not ("frames" or "manaread" or "bard") ? args[1] : Directory.GetCurrentDirectory();
 PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparatorChar;
 
 // Each group has its own time limit, in seconds: a stuck one ends the run instead of hanging it.
@@ -27,6 +27,7 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
     ("sharing", 30, SharingTests.Run),
     ("running", 20, Sync(RunTests.Run)),
     ("mana shield", 20, ShieldTests.Run),
+    ("auto bard", 40, BardTests.Run),
     ("anti backfire", 20, Sync(BackfireTests.Run)),
     ("g tapping", 20, ChargeTests.Run),
     ("update", 30, UpdateTests.Run),
@@ -44,6 +45,7 @@ PictureFolder = Path.Combine(project, "tests", "data") + Path.DirectorySeparator
     ("inventory", 60, () => InventoryTests.Run(Database(), Check)),
     ("menu button", 30, MenuTests.Run),
     ("health bar", 30, Sync(HealthTests.Run)),
+    ("bard notes", 30, Sync(BardPictureTests.Run)),
 ];
 
 var thread = new Thread(() =>
@@ -55,6 +57,7 @@ var thread = new Thread(() =>
         try
         {
             if (mode == "frames") await VideoFrames.Run(args[1], args[2], args[3]);
+            else if (mode == "bard") BardReadings.Run(args[1], args.Length > 2 ? args[2] : null);
             else if (mode == "manaread") ManaReadings.Run(args[1], args.Length > 2 ? args[2] : null);
             else if (mode == "bench") Benchmark.Run();
             else if (mode == "macrotime") await MacroTiming.Run();
