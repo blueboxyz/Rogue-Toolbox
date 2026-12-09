@@ -7,7 +7,7 @@
             <TextBlock x:Name="TitleText" Style="{DynamicResource PageTitle}"/>
             <local:InfoIcon x:Name="AboutIcon"/>
         </StackPanel>
-        <TextBlock Text="Presses keys and clicks by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <TextBlock Text="Presses keys and clicks by itself. Experimental: never trust it, or anything automated, 100%. Check on it. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
                 <local:ClientPicker x:Name="ClientBox" Margin="0,0,0,8"/>

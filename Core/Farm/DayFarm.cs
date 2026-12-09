@@ -27,6 +27,14 @@ public class DayFarm(IFarmGame game, Func<long> now, Func<int, CancellationToken
     /// <summary>Take out a chair and click after joining, so that others can't push you about.</summary>
     public bool UseChair { get; set; }
 
+    /// <summary>
+    /// Something to do while in game: called over and over until it is time to go to the menu, with that time. It looks
+    /// after its own waiting. Null goes on; <see cref="Done"/> ends the farm quietly; any other text ends it as a reason.
+    /// </summary>
+    public Func<long, CancellationToken, Task<string?>>? Activity { get; set; }
+
+    public const string Done = "done";
+
     public event Action<string>? Said;
     public event Action<DayGain>? Gained;
     public event Action<FarmPlan>? Planned;
@@ -35,6 +43,8 @@ public class DayFarm(IFarmGame game, Func<long> now, Func<int, CancellationToken
     public int? Day => _days.Day;
 
     private sealed class Failed(string reason) : Exception(reason);
+
+    private sealed class Finished : Exception;
 
     /// <returns>Null when you stopped it, otherwise why it gave up.</returns>
     public async Task<string?> RunAsync(CancellationToken stop)
@@ -64,6 +74,10 @@ public class DayFarm(IFarmGame game, Func<long> now, Func<int, CancellationToken
         catch (Failed failed)
         {
             return failed.Message;
+        }
+        catch (Finished)
+        {
+            return null;
         }
         catch (OperationCanceledException)
         {
@@ -217,6 +231,12 @@ public class DayFarm(IFarmGame game, Func<long> now, Func<int, CancellationToken
                     Gained?.Invoke(gain);
                     Say(gain.Day is { } number ? $"Day gained: now day {number}." : "Day gained.");
                 }
+            }
+            if (Activity is not null && now() < until)
+            {
+                var why = await Activity(until, stop);
+                if (why == Done) throw new Finished();
+                if (why is not null) throw new Failed(why);
             }
             await delay((int)Math.Clamp(until - now(), 1, LookEveryMs), stop);
         }

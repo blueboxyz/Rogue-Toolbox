@@ -3,6 +3,7 @@
 # Any name starting with "Scroll" is a scroll.
 Vile Seed: 1
 Crown Flower: 4
+Cursed Tag: 10
 Goblet: 3
 Old Ring: 6
 Old Amulet: 6

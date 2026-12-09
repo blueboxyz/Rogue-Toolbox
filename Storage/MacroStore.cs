@@ -18,6 +18,7 @@ public class MacroStore
 
     /// <summary>The day farm's settings.</summary>
     public FarmSettings Farm { get; set; } = new();
+    public QuizSettings Quiz { get; set; } = new();
 
     /// <summary>The potion maker's recipes and choices.</summary>
     public PotionSettings Potions { get; set; } = new();
@@ -98,6 +99,9 @@ public class MacroStore
         store.Bard.OffsetMs = Math.Clamp(store.Bard.OffsetMs, -300, 300);
         store.Menu ??= new MenuSettings();
         store.Farm ??= new FarmSettings();
+        store.Quiz ??= new QuizSettings();
+        store.Quiz.Rounds = Math.Clamp(store.Quiz.Rounds, QuizSettings.FewestRounds, QuizSettings.MostRounds);
+        store.Quiz.Webhook ??= "";
         store.Farm.Webhook ??= "";
         store.Farm.MenuWaitSeconds = Math.Clamp(store.Farm.MenuWaitSeconds, FarmSettings.ShortestWait, FarmSettings.LongestWait);
         store.Potions ??= new PotionSettings();

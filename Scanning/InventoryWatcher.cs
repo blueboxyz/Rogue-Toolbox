@@ -85,6 +85,7 @@ internal class InventoryWatcher(GameCapture capture, MoveDatabase database)
             });
             if (image is null) return false;
             using var _ = image;   // given back when this look ends
+            using var step = InputDelayLog.Doing("using the inventory picture");   // nothing below waits
             _seenAt = now;
             Looks++;
             // One odd frame must neither open nor close the inventory: that showed up as flicker.

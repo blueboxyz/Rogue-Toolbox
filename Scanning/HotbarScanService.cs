@@ -94,7 +94,13 @@ internal class HotbarScanService(MoveDatabase database, GameCapture? capture = n
             LastLook = "no picture of the game";
             return ScanResult.Nothing;
         }
-        using (strip) return await ScanAsync(profile, waitForText, strip, seenNow, area, height);
+        using (strip)
+        {
+            // Back on the UI thread: named up to its first wait, for the input delay log.
+            Task<ScanResult> rest;
+            using (InputDelayLog.Doing("using the hotbar picture")) rest = ScanAsync(profile, waitForText, strip, seenNow, area, height);
+            return await rest;
+        }
     }
 
     // The rest of a look, once there is a picture.

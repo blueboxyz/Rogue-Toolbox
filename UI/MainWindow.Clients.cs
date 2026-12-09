@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         var clients = _instances.Select(i => (i.ProcessId, ClientLabel(i))).ToList();
         Farm.Client.Show(clients);
+        Quiz.Client.Show(clients);
         Potions.Client.Show(clients);
         Anvil.Client.Show(clients);
         Sharing.ShowInstances(_instances.Select(i => (i, ClientLabel(i), _instanceSessions.For(i).Description)).ToList());

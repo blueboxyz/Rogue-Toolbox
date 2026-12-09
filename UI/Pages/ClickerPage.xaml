@@ -7,7 +7,7 @@
     </UserControl.Resources>
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Auto clicker" Style="{DynamicResource PageTitle}"/>
+            <TextBlock Text="Auto clicker" Style="{DynamicResource SectionTitle}"/>
         </StackPanel>
         <TextBlock Text="Clicks for you. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">

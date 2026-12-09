@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0
+
+### Changed
+- The bots (day farm, quiz bot, potion maker, auto blacksmith) are marked experimental. Don't trust them, or anything
+  else automated here, 100%: check on them.
+
+### Added
+- Quiz bot (experimental, under Bots): finds the quiz NPC by clicking round your character, tells which creature the model is, answers the
+  quiz, takes the left choice, and sits out the 5 minute wait after a wrong answer. Wrong answers are kept as pictures to
+  learn from. It does not get every quiz right. Runs like the day farm (menu and back every 90 s, chair) until stopped, and
+  sends the Day farm webhook a message when a scroll from the roulette list turns up in the inventory.
+- Cursed Tag sells for 10 silver.
+- Place the Dash, PB and Snap tags anywhere on the game with two sliders (Timers page), for example out of the way of
+  the dialog box.
+- Macros can press `,` and `.`, which turn the camera 45 degrees, as in AutoHotkey macros.
+
+### Fixed
+- Backwards run and block run no longer lag now and then (mostly just after alt-tabbing back into Roblox): your movement
+  keys no longer wait for the app's window.
+
 ## 1.5.1
 
 ### Changed

@@ -7,7 +7,7 @@
     </UserControl.Resources>
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Timers" Style="{DynamicResource PageTitle}"/>
+            <TextBlock Text="Timers" Style="{DynamicResource SectionTitle}"/>
         </StackPanel>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
@@ -24,6 +24,29 @@
                         <CheckBox x:Name="ManaMarksBox" Content="Casting ranges on the mana bar" VerticalAlignment="Center" Click="OptionChanged"/>
                         <local:InfoIcon Text="A frame on the mana bar with the equipped spell's ranges. Anti backfire works with it hidden too."/>
                     </StackPanel>
+                    <DockPanel Margin="0,12,0,0">
+                        <Button DockPanel.Dock="Right" Content="Reset" Padding="10,0" Click="ResetRow"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Where Dash, PB and Snap show" VerticalAlignment="Center"/>
+                            <local:InfoIcon Text="Move the row anywhere on the game, for example out of the way of the dialog box. Dash in game to see where it is."/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Left - right" VerticalAlignment="Center"/>
+                        <Slider x:Name="RowXSlider" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5"
+                                ValueChanged="RowMoved" AutomationProperties.Name="Row left to right"/>
+                        <TextBlock Grid.Row="1" Text="Top - bottom" VerticalAlignment="Center"/>
+                        <Slider x:Name="RowYSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5"
+                                Margin="0,4,0,0" ValueChanged="RowMoved" AutomationProperties.Name="Row top to bottom"/>
+                    </Grid>
             </StackPanel>
         </Border>
         <Border Style="{DynamicResource CardBox}">

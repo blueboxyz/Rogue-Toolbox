@@ -9,6 +9,13 @@ internal sealed class FarmSitter(HotbarScanService scanner, InventoryWatcher inv
 {
     private const int HotbarPatienceMs = 6000, InventoryPatienceMs = 4000;
     private const int EquipMs = 600;   // for the game to put it in hand
+    private const int SeatedMs = 500;
+
+    /// <summary>Empty the hand once sat down, so that no chair is held (a click on the NPC must not use it).</summary>
+    public bool Unequip { get; set; }
+
+    /// <summary>What it did and saw, for the log.</summary>
+    public event Action<string>? Said;
 
     /// <returns>Null when done, otherwise why not.</returns>
     public async Task<string?> SitAsync(CancellationToken stop)
@@ -27,7 +34,30 @@ internal sealed class FarmSitter(HotbarScanService scanner, InventoryWatcher inv
         else if (await FromInventoryAsync(stop) is { } why) return why;
 
         await Task.Delay(EquipMs, stop);
-        return await ClickAsync(stop);
+        if (await ClickAsync(stop) is { } failed) return failed;
+        return Unequip ? await PutAwayAsync(stop) : null;
+    }
+
+    // Double clicking any item in the inventory leaves nothing in the hand: the first click takes it, the second puts it away,
+    // and whatever was held before is out of the hand either way.
+    private async Task<string?> PutAwayAsync(CancellationToken stop)
+    {
+        await Task.Delay(SeatedMs, stop);
+        if (!canAct()) return "the game is not in front to empty the hand";
+        Said?.Invoke("Emptying the hand: double clicking an item in the inventory.");
+        if (!await RunAsync(new MacroStep { Action = MacroAction.OpenInventory }))
+            return "the inventory did not open to empty the hand";
+        string? item = null;
+        await WaitAsync(() => (item = inventory.Cards.FirstOrDefault(c => c.Name.Length > 0)?.Name) is not null, InventoryPatienceMs, stop);
+        if (item is null)
+        {
+            await RunAsync(new MacroStep { Action = MacroAction.CloseInventory });
+            return "no item in the inventory to double click";
+        }
+        var click = new MacroStep { Action = MacroAction.LeftClickItem, Value = item };
+        var closed = await RunAsync(click, new MacroStep { Action = MacroAction.Wait, Value = "120" }, click,
+            new MacroStep { Action = MacroAction.CloseInventory });
+        return closed ? null : "the hand could not be emptied";
     }
 
     // The mouse is borrowed for the click and put back, as you may be using it elsewhere.

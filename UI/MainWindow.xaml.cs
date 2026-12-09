@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly OverlayWindow _manaOverlay = new();   // the mana bar is far from the hotbar: its own window
     // Its own window too, so that opening the inventory never resizes the hotbar's: resizing flickers.
     private readonly OverlayWindow _inventoryOverlay = new();
+    private readonly OverlayWindow _rowOverlay = new();   // the movement tags, wherever you put them: their own window
     private readonly GameCapture _gameCapture = new();
     private readonly ManaBarWatcher _mana;
     private readonly InventoryWatcher _inventory;
@@ -102,6 +103,7 @@ public partial class MainWindow : Window
         };
         _watchTimer.Tick += (_, _) =>
         {
+            using var step = InputDelayLog.Doing("checking whether Roblox is in front");
             var game = GameWindow.IsFocused();
             UpdateEveryFrame(game);
             // Away from the game there is only hiding the overlay and the log to see to.
@@ -134,6 +136,7 @@ public partial class MainWindow : Window
         _running.Dispose();
         _bard?.Dispose();
         _overlay.Close();
+        _rowOverlay.Close();
         _manaOverlay.Close();
         _inventoryOverlay.Close();
         _worthTick.Stop();
@@ -234,6 +237,8 @@ public partial class MainWindow : Window
     // WPF raises this once per screen refresh, which may be well above 60 times a second.
     private void OnFrame(object? sender, EventArgs e)
     {
+        // The steps below have names of their own; this covers what is between them.
+        using var frame = InputDelayLog.Doing("the checks made every frame");
         // A scan still running means this one is skipped, not queued.
         if (!_scanning && _scans.IsDue(_clock.Elapsed) && GameWindow.IsFocused() && Listening)
             using (InputDelayLog.Doing("starting a hotbar scan")) _ = ScanAsync(requested: false);
@@ -276,6 +281,7 @@ public partial class MainWindow : Window
         {
             _manaOverlay.Conceal();
             _inventoryOverlay.Conceal();
+            _rowOverlay.Conceal();
             // The auto clicker works in any Roblox game, so its reminder must too.
             if (GameWindow.IsFocused() && ShowClickerTag) _overlay.Display([ClickerTag(GameWindow.Area())]);
             else _overlay.Conceal();
@@ -286,15 +292,26 @@ public partial class MainWindow : Window
             _overlay.HideFromCapture();
             _manaOverlay.HideFromCapture();
             _inventoryOverlay.HideFromCapture();
+            _rowOverlay.HideFromCapture();
         }
         UpdateManaOverlay();
         // The line-up outlines are the exception to needing a hotbar: they are for when it can't be found.
-        var boxes = _scanner.HotbarVisible || AppSettings.AlignOutlines
-            ? OverlayBoxes.Build(ScreenSlots(), SlotList.KeyNames, Current, _tracker, _clock.Elapsed, AppSettings.AlignOutlines, _config.ShowSeconds, TimersShown)
+        var hotbar = _scanner.HotbarVisible || AppSettings.AlignOutlines;
+        var slots = hotbar ? ScreenSlots() : Array.Empty<Int32Rect>();
+        var view = TimersShown;
+        var boxes = hotbar
+            ? OverlayBoxes.Build(slots, SlotList.KeyNames, Current, _tracker, _clock.Elapsed, AppSettings.AlignOutlines, _config.ShowSeconds, view)
             : [];
 
         var area = GameWindow.Area();
         var scale = UiScale;
+        if (hotbar)
+        {
+            var (row, canvas) = OverlayBoxes.TagRow(slots, Current, _tracker, _clock.Elapsed, _config.ShowSeconds, view, area,
+                _config.TagRowX, _config.TagRowY);
+            _rowOverlay.Display(row, canvas);
+        }
+        else _rowOverlay.Conceal();
         if (ShowClickerTag) boxes.Add(ClickerTag(area));
         // The clicker's reminder sits in the corner and comes and goes: with the clicker on, the strip reaches there.
         _overlay.Display(boxes, OverlayBoxes.HotbarCanvas(area, scale, boxes, wide: _macros.Clicker.Enabled || _macros.Clicker.ToggleKey.IsSet));

@@ -6,12 +6,14 @@ namespace RogueToolbox;
 internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSlots,
     Func<int, int, bool, bool> inventoryClick) : IDisposable
 {
-    private const int Enter = 0x0D, Escape = 0x1B, F2 = 0x71, F4 = 0x73, NumpadSlash = 0x6F;
+    private const int Enter = 0x0D, F2 = 0x71, F4 = 0x73;
     // Scan codes: the QWERTY places, which is how Roblox reads keys.
     private const int RKey = 0x13, QKey = 0x10, FKey = 0x21, SpaceKey = 0x39, SKey = 0x1F;
 
     private InputHooks? _hooks;
-    private bool _typingInChat;
+    // The same keys followed twice: in order with the other key events, and the moment they happen, for the
+    // questions the hook thread answers itself.
+    private readonly ChatTyping _chat = new(), _chatNow = new();
 
     private const int WKey = 0x11, AKey = 0x1E, DKey = 0x20;
 
@@ -28,7 +30,13 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
     public bool Blocking => _blocking;
 
     /// <summary>True after the chat key, until the message is sent or abandoned.</summary>
-    public bool TypingInChat => _typingInChat;
+    public bool TypingInChat => _chat.Typing;
+
+    /// <summary>
+    /// The same, as of the latest key, even one the UI thread hasn't got to yet. For questions answered on the
+    /// hook thread.
+    /// </summary>
+    public bool TypingInChatNow => _chatNow.Typing;
 
     /// <summary>Every key you press yourself, in any window. For macro keys.</summary>
     public event Action<MacroKey>? OwnKeyPressed;
@@ -39,7 +47,10 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
     /// <summary>Whether a macro key is to be kept from the game. Asked the moment it goes down.</summary>
     public Func<MacroKey, bool>? ShouldBlock;
 
-    /// <summary>See <see cref="InputHooks.Intercept"/>.</summary>
+    /// <summary>See <see cref="InputHooks.MayBlock"/>: called on the hook thread.</summary>
+    public Func<MacroKey, bool>? MayBlock;
+
+    /// <summary>See <see cref="InputHooks.Intercept"/>: called on the hook thread.</summary>
     public Func<int, bool, bool, bool>? Intercept;
     public Func<bool, bool>? InterceptLeft;
 
@@ -54,6 +65,15 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
         _hooks = new InputHooks();
         _hooks.KeyPressed += OnKey;
         _hooks.ShouldBlock = key => ShouldBlock?.Invoke(key) == true;
+        _hooks.MayBlock = key => MayBlock?.Invoke(key) != false;
+        _hooks.KeyDownNow = (virtualKey, scanCode, extended) =>
+        {
+            if (listening()) _chatNow.Key(virtualKey, scanCode, extended);
+        };
+        _hooks.ClickNow = () =>
+        {
+            if (listening()) _chatNow.Forget();
+        };
         _hooks.Intercept = (scan, extended, down) => Intercept?.Invoke(scan, extended, down) == true;
         _hooks.InterceptLeft = down => InterceptLeft?.Invoke(down) == true;
         _hooks.KeepKey = (scan, extended, down) => KeepKey?.Invoke(scan, extended, down) == true;
@@ -72,20 +92,19 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
         _walking.Remove(scanCode);
     }
 
-    public void ForgetChat() => _typingInChat = false;
+    public void ForgetChat()
+    {
+        _chat.Forget();
+        _chatNow.Forget();
+    }
 
     private void OnKey(int virtualKey, int scanCode, bool extended)
     {
         if (scanCode is WKey or AKey or SKey or DKey && !extended) _walking.Add(scanCode);
         if (!listening()) return;
         if (virtualKey == Enter) Confirmed?.Invoke();   // Gate starts its cooldown on Enter
-        if (_typingInChat)
-        {
-            if (virtualKey is Enter or Escape) _typingInChat = false;
-            return;
-        }
-        if ((scanCode == 0x35 && !extended) || virtualKey == NumpadSlash) _typingInChat = true;
-        else if (virtualKey == F2) ScanRequested?.Invoke();
+        if (_chat.Key(virtualKey, scanCode, extended)) return;
+        if (virtualKey == F2) ScanRequested?.Invoke();
         else if (virtualKey == F4) ResetRequested?.Invoke();
         // The game treats R as a right click. Read by its place on the keyboard (QWERTY R), as Roblox does.
         else if (scanCode == FKey && !extended)
@@ -104,9 +123,9 @@ internal sealed class GameInput(Func<bool> listening, Func<Int32Rect[]> screenSl
     private void OnClick(int x, int y, bool right)
     {
         if (!listening()) return;
-        if (_typingInChat)
+        if (_chat.Typing)
         {
-            _typingInChat = false;   // clicking away closes the chat box; that click uses no move
+            _chat.Forget();   // clicking away closes the chat box; that click uses no move
             return;
         }
 

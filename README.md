@@ -5,6 +5,9 @@ mouse buttons you press and draws timers over your hotbar. The tracker only watc
 keys and clicks for you is **macros, the auto clicker, running and the day farm**, which are off until you turn
 them on.
 
+**The bots (day farm, quiz bot, potion maker, auto blacksmith) are experimental.** Don't trust them, or anything else
+automated here, 100%: check on them.
+
 ## Setup
 
 **You need**

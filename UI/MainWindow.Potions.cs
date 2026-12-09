@@ -15,7 +15,7 @@ public partial class MainWindow
     private readonly DispatcherTimer _bannerTimer = new() { Interval = BannerStays };
 
     /// <summary>The farm or the potion maker has the keyboard and mouse: nothing else of the app presses.</summary>
-    private bool Automating => _farmStop is not null || _potionStop is not null;
+    private bool Automating => _farmStop is not null || _quizStop is not null || _potionStop is not null;
 
     private void SetUpPotions(InputSender sender)
     {
@@ -73,7 +73,7 @@ public partial class MainWindow
 
         bool CanAct() => GameWindow.FocusedInstance() == roblox.ProcessId && Listening && _scanner.HotbarVisible;
         var pack = new LivePotionPack(_scanner, _inventory, _runner, _potionSender, _macros, CanAct);
-        var hands = new PotionHands(pack, Task.Delay);
+        var hands = new PotionHands(pack, Task.Delay, kind.LeavesHand);
         var game = _potionGame = new LivePotionGame(roblox, hands, _potionSender, CanAct,
             prompt => ShowPotionPrompt(roblox, prompt));
         var maker = new PotionMaker(game, Task.Delay, kind) { PauseMs = settings.ClickPauseMs };

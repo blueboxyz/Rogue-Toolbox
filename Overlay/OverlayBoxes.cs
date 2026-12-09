@@ -115,7 +115,6 @@ public static class OverlayBoxes
                     Diamonds.GetValueOrDefault(extra.Tag, Colors.Gray), tagScale, Whole(extra.Part, rect.Width)));
             }
         }
-        boxes.AddRange(RowAbove(slots, profile, tracker, now, showSeconds, view));
         return boxes;
     }
 
@@ -161,7 +160,10 @@ public static class OverlayBoxes
         return box;
     }
 
-    private const int MovementWidth = 96, MovementAbove = 195;   // clear of the health bar and the tags over it
+    private const int MovementWidth = 96;
+
+    /// <summary>Where the row of movement tags goes when not moved: the middle, about where it sat above the health bar.</summary>
+    public const double UsualRowX = 50, UsualRowY = 75;
 
     /// <summary>The height tags stack up from: just above the slot, or above the health bar where that is in the way.</summary>
     private static int TagBase(Int32Rect[] slots, Int32Rect slot, int left, int width, double scale)
@@ -183,12 +185,13 @@ public static class OverlayBoxes
     };
 
     /// <summary>
-    /// A row of tags centred above the hotbar: the one snap cooldown, if wanted there, and whatever movement is
-    /// cooling down.
+    /// The row of tags you place yourself: the one snap cooldown, if wanted there, and whatever movement is cooling
+    /// down, centred on a point given in percent of the game window and kept inside it. It has its own window, whose
+    /// canvas (the game's width, one row high) only moves when you move the row.
     /// </summary>
-    private static IEnumerable<SlotBox> RowAbove(Int32Rect[] slots, Profile profile, CooldownTracker tracker, TimeSpan now, bool showSeconds, TimerView view)
+    public static (List<SlotBox> Boxes, Int32Rect Canvas) TagRow(Int32Rect[] slots, Profile profile, CooldownTracker tracker,
+        TimeSpan now, bool showSeconds, TimerView view, Int32Rect area, double xPercent, double yPercent)
     {
-        var shown = slots.Where(s => s.Width > 0).ToList();
         var tags = new List<(string Name, Color Color, BoxStyle Style, TimeSpan Left, double Part)>();
         if (view is { Snaps: true, OneSnap: true } && tracker.SharedSnap(now) is { } snap)
             tags.Add((snap.Guess ? "Snap?" : "Snap", Diamonds["snap"], BoxStyle.SnapTag, snap.Left, snap.Part));
@@ -199,21 +202,26 @@ public static class OverlayBoxes
         }
         foreach (var tag in tracker.ClassTags(profile, now))
             tags.Add((tag.Name, Diamonds[tag.Kind == "mana" ? "snap" : "ice"], BoxStyle.Tag, tag.Left, tag.Part));
-        if (shown.Count == 0 || tags.Count == 0) yield break;
 
-        var centre = (shown.Min(s => s.X) + shown.Max(s => s.X + s.Width)) / 2;
-        var usualScale = ScaleOf(slots);
-        var scale = usualScale * view.Size;
+        var scale = ScaleOf(slots) * view.Size;
         int Px(int usual) => (int)Math.Round(usual * scale);
-        var left = centre - tags.Count * Px(MovementWidth + TagGap) / 2;
-        // Higher up when bigger, so that it stays clear of the tags over the health bar.
-        var top = shown.Max(s => s.Y) - (int)Math.Round((MovementAbove + 2 * TagHeight * Math.Max(0, view.Size - 1)) * usualScale);
+        var height = Px(TagHeight);
+        var top = area.Y + (int)Math.Round(area.Height * Math.Clamp(yPercent, 0, 100) / 100) - height / 2;
+        top = Math.Clamp(top, area.Y, Math.Max(area.Y, area.Y + area.Height - height));
+        var canvas = new Int32Rect(area.X, top, area.Width, height);
+        var boxes = new List<SlotBox>();
+        if (tags.Count == 0) return (boxes, canvas);
+
+        var width = tags.Count * Px(MovementWidth + TagGap) - Px(TagGap);
+        var left = area.X + (int)Math.Round(area.Width * Math.Clamp(xPercent, 0, 100) / 100) - width / 2;
+        left = Math.Clamp(left, area.X, Math.Max(area.X, area.X + area.Width - width));
         foreach (var (name, color, style, remaining, part) in tags)
         {
-            yield return new SlotBox(new Int32Rect(left, top, Px(MovementWidth), Px(TagHeight)),
-                showSeconds && remaining > TimeSpan.Zero ? $"{name} {Seconds(remaining)}" : name, style, color, scale, Whole(part, Px(MovementWidth)));
+            boxes.Add(new SlotBox(new Int32Rect(left, top, Px(MovementWidth), height),
+                showSeconds && remaining > TimeSpan.Zero ? $"{name} {Seconds(remaining)}" : name, style, color, scale, Whole(part, Px(MovementWidth))));
             left += Px(MovementWidth + TagGap);
         }
+        return (boxes, canvas);
     }
 
     /// <summary>The size of the game's interface relative to usual, from the width of an ordinary slot.</summary>

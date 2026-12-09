@@ -22,7 +22,7 @@ internal sealed class ClimbWatcher(GameCapture capture, Func<ManaBar?> bar)
                 using var image = capture.Capture(area, found.Inside);
                 return image is null ? (double?)null : ManaLevelReader.Read(image);
             });
-            Detector.Mana(now.TotalSeconds, level);
+            lock (Detector) Detector.Mana(now.TotalSeconds, level);   // Space comes from the hook thread
         }
         catch (Exception ex)
         {

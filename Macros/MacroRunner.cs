@@ -115,7 +115,11 @@ public class MacroRunner(IMacroGame game, IMacroInput input)
                         await input.PressKeyAsync(new MacroKey(MacroKeys.Slot(value)!.Value, false), keyHold);
                         break;
                     case MacroAction.PressKey:
-                        await input.PressKeyAsync(new MacroKey(MacroKeys.Named(value)!.Value, false), keyHold);
+                        // A camera turn is taken the moment the key goes down, so with exact timing it is tapped
+                        // like AutoHotkey's Send: several turns in a row cost no time.
+                        var named = MacroKeys.Named(value)!.Value;
+                        await input.PressKeyAsync(new MacroKey(named, false),
+                            macro.ExactTiming && MacroKeys.TurnsCamera(named) ? 0 : keyHold);
                         break;
                     case MacroAction.LeftClick:
                     case MacroAction.RightClick:

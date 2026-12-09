@@ -11,7 +11,7 @@ public enum MacroAction
     LeftClick,        // in the game, where the mouse was when the macro started
     RightClick,
     Wait,             // Value: milliseconds
-    PressKey,         // Value: a letter, or Space, Tab, Shift, Ctrl
+    PressKey,         // Value: a letter, or Space, Tab, Shift, Ctrl, "," or "." (turn the camera)
     ClickMenu,        // the game's Menu button, by Roblox UI navigation (the name is in saved files)
     Turn180,          // turns the camera around. Value: how far the mouse is moved for that
 }
@@ -63,7 +63,7 @@ public class Macro
             {
                 MacroAction.LeftClickItem or MacroAction.RightClickItem when value.Length == 0 => "needs an item name",
                 MacroAction.PressSlot when MacroKeys.Slot(value) is null => "needs a hotbar key: 1 to 9, 0, - or =",
-                MacroAction.PressKey when MacroKeys.Named(value) is null => "needs a letter, Space, Tab, Shift or Ctrl",
+                MacroAction.PressKey when MacroKeys.Named(value) is null => "needs a letter, Space, Tab, Shift, Ctrl, comma or full stop",
                 MacroAction.Wait when !int.TryParse(value, out var ms) || ms is < 0 or > 5000 => "needs 0 to 5000 milliseconds",
                 MacroAction.Turn180 when !int.TryParse(value, out var far) || far is < 50 or > 5000 => "needs 50 to 5000",
                 _ => null,

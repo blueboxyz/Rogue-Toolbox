@@ -1,0 +1,54 @@
+<UserControl x:Class="RogueToolbox.QuizPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RogueToolbox">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Quiz bot" Style="{DynamicResource PageTitle}"/>
+            <local:InfoIcon Text="Finds the quiz NPC by clicking round your character, tells which creature the floating model is, answers the quiz and takes the left choice after it. A wrong answer means a 5 minute wait, which it sits out before looking again."/>
+        </StackPanel>
+        <TextBlock Text="Clicks and moves the mouse and camera by itself, and brings Roblox forward. Experimental: never trust it, or anything automated, 100%. Check on it. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <local:ClientPicker x:Name="ClientBox" Margin="0,0,0,8"/>
+                <WrapPanel>
+                    <Button x:Name="StartButton" Content="Start" MinWidth="110" Style="{DynamicResource Primary}" Click="StartClicked"/>
+                    <TextBlock Text="Escape stops it" Style="{DynamicResource Note}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <local:InfoIcon Text="Escape in Roblox or in this app. Stand next to the NPC with nothing in your hand: a weapon would swing at every click. Leave the mouse alone while it runs."/>
+                </WrapPanel>
+                <TextBlock x:Name="StateText" TextWrapping="Wrap" Margin="0,8,0,0" Text="Not running."/>
+                <TextBlock x:Name="StatsText" TextWrapping="Wrap" Margin="0,4,0,0" Style="{DynamicResource Note}"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{DynamicResource CardBox}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Options" Style="{DynamicResource Heading}"/>
+                </StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="Stop after this many payments (0 = until stopped)" VerticalAlignment="Center"/>
+                    <TextBox x:Name="RoundsBox" Width="50" Margin="8,0,0,0" TextChanged="RoundsChanged"/>
+                    <local:InfoIcon Text="Each right answer is followed by the left choice, which costs silver (250 each time at the moment). It goes to the menu and back like the day farm, so it keeps going until you stop it. The chair and menu wait are the Day farm page's."/>
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <CheckBox x:Name="OrdinaryBox" Content="Also tell about ordinary scrolls (tier 1)" VerticalAlignment="Center" Click="OrdinaryChanged"/>
+                    <local:InfoIcon Text="Scrolls from the wiki's roulette list that show up in the inventory are sent to the Discord webhook on the Day farm page."/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <CheckBox x:Name="KeepBox" Content="Keep the pictures of right answers too" VerticalAlignment="Center" Click="KeepChanged"/>
+                    <local:InfoIcon Text="Wrong answers are always kept, with what was guessed and how sure it was, in the quiz folder next to your settings. They are what to learn from."/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
+                    <TextBlock Text="Discord alert" Style="{DynamicResource Heading}"/>
+                    <local:InfoIcon Text="A message with your silver left and a picture of the game when a listed scroll arrives, and when the bot gives up. Leave it empty to use the Day farm page's webhook. Saved as plain text."/>
+                </StackPanel>
+                <PasswordBox x:Name="WebhookBox" AutomationProperties.Name="Quiz webhook address" PasswordChanged="WebhookChanged"/>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="TestButton" Content="Send a test" Click="TestClicked"/>
+                    <TextBlock x:Name="WebhookNote" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </WrapPanel>
+                <Button x:Name="FolderButton" Content="Open the folder of kept pictures" HorizontalAlignment="Left" Margin="0,8,0,0" Click="FolderClicked"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

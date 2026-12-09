@@ -15,7 +15,12 @@ public static class MacroKeys
         ["O"] = 0x18, ["P"] = 0x19, ["A"] = 0x1E, ["S"] = 0x1F, ["D"] = 0x20, ["F"] = 0x21, ["G"] = 0x22, ["H"] = 0x23,
         ["J"] = 0x24, ["K"] = 0x25, ["L"] = 0x26, ["Z"] = 0x2C, ["X"] = 0x2D, ["C"] = 0x2E, ["V"] = 0x2F, ["B"] = 0x30,
         ["N"] = 0x31, ["M"] = 0x32, ["Space"] = 0x39, ["Tab"] = 0x0F, ["Shift"] = LeftShift, ["Ctrl"] = 0x1D,
+        // Roblox turns the camera 45 degrees with these: comma to the left, full stop to the right.
+        [","] = 0x33, ["."] = 0x34,
     };
+
+    /// <summary>Comma or full stop: Roblox turns the camera with them.</summary>
+    public static bool TurnsCamera(int scanCode) => scanCode is 0x33 or 0x34;
 
     public static int? Named(string name) => NamedKeys.TryGetValue(name, out var code) ? code : null;
     private const int FirstSlot = 0x02;   // the number row, 1 to =

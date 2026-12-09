@@ -5,7 +5,7 @@ namespace RogueToolbox;
 /// taking out, so one that is still in hand is put away and taken out again. The last one is put away before
 /// stirring.
 /// </summary>
-public class PotionHands(IPotionPack pack, Func<int, CancellationToken, Task> delay)
+public class PotionHands(IPotionPack pack, Func<int, CancellationToken, Task> delay, bool leavesHand = false)
 {
     private const int ReadPatienceMs = 1500, SlotPatienceMs = 500, CardPatienceMs = 2500, EquipPatienceMs = 800, QuickSlotMs = 30;
     // As short as a game running 60 pictures a second can be expected to follow.
@@ -19,6 +19,8 @@ public class PotionHands(IPotionPack pack, Func<int, CancellationToken, Task> de
     /// <returns>Null when it is in hand, otherwise why not.</returns>
     public async Task<string?> TakeAsync(string ingredient, CancellationToken stop)
     {
+        // Ore on an anvil leaves the hand by itself: pressing its slot again would take it out once more.
+        if (leavesHand) _held = null;
         if (!await WaitAsync(() => pack.Ready, ReadPatienceMs, stop))
             return "the game is not in front, or its hotbar is not showing";
         int? slot = null;
@@ -34,12 +36,31 @@ public class PotionHands(IPotionPack pack, Func<int, CancellationToken, Task> de
     /// <returns>Null when the hands are empty, otherwise why not.</returns>
     public async Task<string?> PutAwayAsync(CancellationToken stop)
     {
+        if (leavesHand) { _held = null; return await SwitchAwayAsync(stop); }
         if (_held is not { } ingredient) return null;
         if (!await WaitAsync(() => pack.Ready, ReadPatienceMs, stop))
             return "the game is not in front, or its hotbar is not showing";
         var why = _slot is { } slot ? await ToHotbarAsync(ingredient, slot, stop) : await ToInventoryAsync(ingredient, stop);
         if (why is null) _held = null;
         return why;
+    }
+
+    /// <summary>
+    /// For ore, which leaves the hand by itself: the game still wants the hands cleared before the hammer, which
+    /// equipping and putting away any other item does. Nothing is pressed when there is no other item.
+    /// </summary>
+    private async Task<string?> SwitchAwayAsync(CancellationToken stop)
+    {
+        if (!await WaitAsync(() => pack.Ready, ReadPatienceMs, stop))
+            return "the game is not in front, or its hotbar is not showing";
+        var other = pack.Hotbar.Where(t => t.Key != _slot && !string.IsNullOrWhiteSpace(t.Value)).Select(t => (int?)t.Key).Min();
+        if (other is not { } slot) return null;
+
+        if (!await PressAsync(slot, TakeOutMs, stop)) return NotInFront;
+        await WaitAsync(() => pack.InHand is not { Known: true } now || now.Slot == slot, EquipPatienceMs, stop);
+        if (!await PressAsync(slot, PutAwayMs, stop)) return NotInFront;
+        return await WaitAsync(() => pack.InHand is not { Known: true } now || now.Slot != slot, EquipPatienceMs, stop)
+            ? null : "the hands could not be cleared";
     }
 
     private async Task<string?> ToHotbarAsync(string ingredient, int slot, CancellationToken stop)

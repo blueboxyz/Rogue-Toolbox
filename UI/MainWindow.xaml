@@ -17,85 +17,116 @@
             </StackPanel>
         </Border>
 
-        <Border DockPanel.Dock="Left" Width="176" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}"
+        <Border DockPanel.Dock="Left" Width="184" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}"
                 BorderThickness="0,0,1,0">
             <DockPanel>
-                <CheckBox x:Name="DarkBox" DockPanel.Dock="Bottom" Content="Dark mode" Margin="14,8,8,12" Click="DarkChanged"/>
+                <TextBlock DockPanel.Dock="Top" Text="Rogue Toolbox" FontSize="15" FontWeight="SemiBold" Margin="16,16,10,12"/>
+                <CheckBox x:Name="DarkBox" DockPanel.Dock="Bottom" Content="Dark mode" Margin="16,8,8,14" Click="DarkChanged"/>
                 <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" SelectionChanged="PagePicked">
-                    <ListBoxItem Content="OVERLAY" Style="{DynamicResource NavGroup}"/>
-                    <ListBoxItem x:Name="HotbarNav" Content="Hotbar" Tag="Hotbar" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="TimersNav" Content="Timers" Tag="Timers" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="ClassRaceNav" Content="Class and race" Tag="ClassRace" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem Content="COMBAT" Style="{DynamicResource NavGroup}"/>
-                    <ListBoxItem x:Name="CastingNav" Content="Casting" Tag="Casting" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="MovementNav" Content="Movement" Tag="Movement" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem Content="AUTOMATION" Style="{DynamicResource NavGroup}"/>
-                    <ListBoxItem x:Name="MacrosNav" Content="Macros" Tag="Macros" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="ClickerNav" Content="Auto clicker" Tag="Clicker" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="MenuKeysNav" Content="Auto menu" Tag="MenuKeys" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="BardNav" Content="Auto bard" Tag="Bard" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="FarmNav" Content="Day farm" Tag="Farm" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="PotionsNav" Content="Potion maker" Tag="Potions" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="AnvilNav" Content="Auto blacksmith" Tag="Anvil" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem Content="APP" Style="{DynamicResource NavGroup}"/>
-                    <ListBoxItem x:Name="SharingNav" Content="Roblox and sharing" Tag="Sharing" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="AppSettingsNav" Content="Settings" Tag="AppSettings" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="PerformanceNav" Content="Performance" Tag="Performance" Style="{DynamicResource NavItem}"/>
-                    <ListBoxItem x:Name="ChangesNav" Content="Changes" Tag="Changes" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="OverlayNav" Content="Overlay" Tag="OverlayTabs" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="CombatNav" Content="Combat" Tag="ViewCombat" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="MacroGroupNav" Content="Macros" Tag="MacroTabs" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="BotsNav" Content="Bots (experimental)" Tag="BotTabs" Style="{DynamicResource NavItem}"/>
+                    <ListBoxItem x:Name="AppNav" Content="App" Tag="AppTabs" Style="{DynamicResource NavItem}"/>
                 </ListBox>
             </DockPanel>
         </Border>
 
-        <!-- One page at a time. Each scrolls on its own and keeps its place. -->
-        <Grid x:Name="Pages">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4">
-                <local:HotbarPage x:Name="Hotbar" MaxWidth="680"/>
+        <!-- A group may have a row of tabs on top. One view at a time; each scrolls on its own and keeps its place. -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="24,14,24,0">
+                <ListBox x:Name="OverlayTabs" Style="{DynamicResource TabStrip}" Visibility="Collapsed" SelectionChanged="PagePicked">
+                    <ListBoxItem x:Name="HotbarNav" Content="Hotbar" Tag="ViewHotbar" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="TimersNav" Content="Timers and class" Tag="ViewTimers" Style="{DynamicResource TabPill}"/>
+                </ListBox>
+                <ListBox x:Name="MacroTabs" Style="{DynamicResource TabStrip}" Visibility="Collapsed" SelectionChanged="PagePicked">
+                    <ListBoxItem x:Name="MacrosNav" Content="Macros" Tag="ViewMacros" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="HelpersNav" Content="Clicker, menu and bard" Tag="ViewHelpers" Style="{DynamicResource TabPill}"/>
+                </ListBox>
+                <ListBox x:Name="BotTabs" Style="{DynamicResource TabStrip}" Visibility="Collapsed" SelectionChanged="PagePicked">
+                    <ListBoxItem x:Name="FarmNav" Content="Day farm" Tag="ViewFarm" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="QuizNav" Content="Quiz bot" Tag="ViewQuiz" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="PotionsNav" Content="Potion maker" Tag="ViewPotions" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="AnvilNav" Content="Auto blacksmith" Tag="ViewAnvil" Style="{DynamicResource TabPill}"/>
+                </ListBox>
+                <ListBox x:Name="AppTabs" Style="{DynamicResource TabStrip}" Visibility="Collapsed" SelectionChanged="PagePicked">
+                    <ListBoxItem x:Name="SharingNav" Content="Roblox and sharing" Tag="ViewSharing" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="AppSettingsNav" Content="Settings" Tag="ViewSettings" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="PerformanceNav" Content="Performance" Tag="ViewPerformance" Style="{DynamicResource TabPill}"/>
+                    <ListBoxItem x:Name="ChangesNav" Content="Changes" Tag="ViewChanges" Style="{DynamicResource TabPill}"/>
+                </ListBox>
+            </StackPanel>
+            <Grid x:Name="Pages">
+            <ScrollViewer x:Name="ViewHotbar" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:HotbarPage x:Name="Hotbar"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:TimersPage x:Name="Timers" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewTimers" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:TimersPage x:Name="Timers"/>
+                    <local:ClassRacePage x:Name="ClassRace"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:ClassRacePage x:Name="ClassRace" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewCombat" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:CastingPage x:Name="Casting"/>
+                    <local:MovementPage x:Name="Movement"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:CastingPage x:Name="Casting" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewMacros" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:MacrosPage x:Name="Macros"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:MovementPage x:Name="Movement" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewHelpers" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:ClickerPage x:Name="Clicker"/>
+                    <local:MenuPage x:Name="MenuKeys"/>
+                    <local:BardPage x:Name="Bard"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:MacrosPage x:Name="Macros" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewFarm" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:FarmPage x:Name="Farm"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:ClickerPage x:Name="Clicker" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewQuiz" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:QuizPage x:Name="Quiz"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:MenuPage x:Name="MenuKeys" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewPotions" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:PotionsPage x:Name="Potions"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:BardPage x:Name="Bard" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewAnvil" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:PotionsPage x:Name="Anvil"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:FarmPage x:Name="Farm" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewSharing" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:SharingPage x:Name="Sharing"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:PotionsPage x:Name="Potions" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewSettings" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:AppPage x:Name="AppSettings"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:PotionsPage x:Name="Anvil" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewPerformance" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:PerformancePage x:Name="Performance"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:SharingPage x:Name="Sharing" MaxWidth="680"/>
+            <ScrollViewer x:Name="ViewChanges" VerticalScrollBarVisibility="Auto" Padding="24,8,24,8" Visibility="Collapsed">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <local:ChangesPage x:Name="Changes"/>
+                </StackPanel>
             </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:AppPage x:Name="AppSettings" MaxWidth="680"/>
-            </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:PerformancePage x:Name="Performance" MaxWidth="680"/>
-            </ScrollViewer>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,4" Visibility="Collapsed">
-                <local:ChangesPage x:Name="Changes" MaxWidth="680"/>
-            </ScrollViewer>
-        </Grid>
+            </Grid>
+        </DockPanel>
     </DockPanel>
 </Window>

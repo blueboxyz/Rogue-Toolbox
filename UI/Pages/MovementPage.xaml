@@ -7,7 +7,7 @@
     </UserControl.Resources>
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Movement" Style="{DynamicResource PageTitle}"/>
+            <TextBlock Text="Movement" Style="{DynamicResource SectionTitle}"/>
         </StackPanel>
         <TextBlock Text="These press keys for you. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">

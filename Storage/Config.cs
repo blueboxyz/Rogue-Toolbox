@@ -29,6 +29,10 @@ public class Config
     public bool SnapTimers { get; set; } = true;
     public bool OneSnapTimer { get; set; }
 
+    /// <summary>Where the row of movement and snap tags sits, in percent of the game window across and down.</summary>
+    public double TagRowX { get; set; } = OverlayBoxes.UsualRowX;
+    public double TagRowY { get; set; } = OverlayBoxes.UsualRowY;
+
     /// <summary>Guess a cooldown for snaps that have no known one.</summary>
     public bool AssumeSnapCooldown { get; set; }
     public double AssumedSnapSeconds { get; set; } = 5;
@@ -76,6 +80,8 @@ public class Config
         config.Bar ??= new BarLayout();
         config.Share ??= new ShareSettings();
         config.Share.Clamp();
+        config.TagRowX = double.IsFinite(config.TagRowX) ? Math.Clamp(config.TagRowX, 0, 100) : OverlayBoxes.UsualRowX;
+        config.TagRowY = double.IsFinite(config.TagRowY) ? Math.Clamp(config.TagRowY, 0, 100) : OverlayBoxes.UsualRowY;
         config.Sizes ??= new UiSizes();
         config.Sizes.Clamp();
         config.OwnPrices ??= "";

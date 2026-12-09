@@ -44,6 +44,7 @@
     <EmbeddedResource Include="Data\smithing.txt" LogicalName="smithing.txt" />
     <!-- Sell prices for appraising your net worth. -->
     <EmbeddedResource Include="Data\prices.txt" LogicalName="prices.txt" />
+    <EmbeddedResource Include="Data\creatures.bin" LogicalName="creatures.bin" />
   </ItemGroup>
 
 </Project>

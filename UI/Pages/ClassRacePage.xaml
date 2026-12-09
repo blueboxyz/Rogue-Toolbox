@@ -7,7 +7,7 @@
     </UserControl.Resources>
     <StackPanel>
         <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Class and race" Style="{DynamicResource PageTitle}"/>
+            <TextBlock Text="Class and race" Style="{DynamicResource SectionTitle}"/>
             <local:InfoIcon Text="Saved with each profile. A move's timer also needs the move on your hotbar or in the inventory."/>
         </StackPanel>
         <TextBlock x:Name="ProfileNote" Style="{DynamicResource Note}" Margin="0,2,0,10"/>

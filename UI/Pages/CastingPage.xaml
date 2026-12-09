@@ -7,7 +7,7 @@
     </UserControl.Resources>
     <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBlock Text="Casting" Style="{DynamicResource PageTitle}"/>
+            <TextBlock Text="Casting" Style="{DynamicResource SectionTitle}"/>
         </StackPanel>
         <TextBlock Text="These press keys or hold back clicks. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">

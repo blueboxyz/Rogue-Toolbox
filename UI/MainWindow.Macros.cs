@@ -42,9 +42,10 @@ public partial class MainWindow
             () => !_runner.Running && !Automating && !_overInventory && GameWindow.IsUnderMouse());
         _input.OwnKeyPressed += OnMacroKey;
         // A run begins only in the game itself; once running, only losing the keyboard ends it.
+        // Asked on the hook thread as well, so only things safe to read there.
         _running = new RunControls(sender, _macros.Running,
             () => _scanner.HotbarVisible,
-            () => GameWindow.IsFocused() && Listening && !_input.TypingInChat,
+            () => GameWindow.IsFocused() && Listening && !_input.TypingInChatNow,
             SpellReady, AttackReady, new ClimbWatcher(_gameCapture, () => _mana.Bar));
         // G would end a run, and letting go of it would cut short a charge or a block of your own.
         _charging = new ChargeTapper(_macros.Running,
@@ -56,8 +57,15 @@ public partial class MainWindow
         _input.InterceptLeft = _running.InterceptLeft;
         SetUpBackfire();
         SetUpFarm(sender);
+        SetUpQuiz(sender);
         SetUpPotions(sender);
-        _watchTimer.Tick += (_, _) => _running.Check();
+        _watchTimer.Tick += (_, _) =>
+        {
+            _running.Check();
+            RefreshBlockableKeys();
+        };
+        RefreshBlockableKeys();
+        _input.MayBlock = key => _blockable.Contains(key);
         // Only while the macro would really run: in menus and chat the key does what it always did.
         _input.ShouldBlock = key => !CapturingKey && !_input.TypingInChat
                                     && !Automating && game.CanRun && Blocks(key);
@@ -149,6 +157,7 @@ public partial class MainWindow
             if (GameWindow.IsFocused() || IsActive)
             {
                 StopFarm();
+                StopQuiz();
                 StopPotions();
                 if (_potionStop is null) ClosePotionBanner();
             }
@@ -172,6 +181,17 @@ public partial class MainWindow
         }
         if (!_macros.Enabled) return;
         if (_macros.Macros.FirstOrDefault(m => m.Enabled && m.Key == key) is { } macro) _ = RunMacroAsync(macro);
+    }
+
+    // The keys Blocks could say yes to, kept for the hook thread: any other key is answered there without
+    // waiting for this thread. Replaced, never changed.
+    private volatile IReadOnlySet<MacroKey> _blockable = new HashSet<MacroKey>();
+
+    private void RefreshBlockableKeys()
+    {
+        var keys = _macros.Macros.Where(m => _macros.Enabled && m.Enabled && m.BlockKey && m.Key.IsSet).Select(m => m.Key).ToHashSet();
+        if (_macros.Menu is { Enabled: true, BlockKey: true, Key.IsSet: true } menu) keys.Add(menu.Key);
+        if (!keys.SetEquals(_blockable)) _blockable = keys;
     }
 
     /// <summary>A key to keep from the game: Auto menu's, or a macro's.</summary>
@@ -235,24 +255,29 @@ public partial class MainWindow
         var running = run.Directions || run.BlockRun || run.CastRun || run.MoveStack;
         var menu = _macros.Menu.Enabled && _macros.Menu.Key.IsSet;
         var farm = _farmStop is not null;
+        var quiz = _quizStop is not null;
         var on = new (string Name, bool On)[]
         {
             ("Anti backfire", _macros.Backfire.Enabled), ("Mana shield", _macros.Shield.Enabled),
             ("Running", running), ("G tapping", run.ChargeSpam), ("Macros", _macros.Enabled),
             ("Auto clicker", _macros.Clicker.Enabled), ("Auto menu", menu), ("Auto bard", _macros.Bard.Enabled),
-            ("Day farm", farm), (_crafting?.Kind.Name ?? "Potion maker", _potionStop is not null),
+            ("Day farm", farm), ("Quiz bot", quiz), (_crafting?.Kind.Name ?? "Potion maker", _potionStop is not null),
         }.Where(feature => feature.On).Select(feature => feature.Name).ToList();
         PressingState.Text = on.Count > 0 ? "On: " + string.Join(", ", on) : "Nothing presses keys or clicks for you.";
 
-        NavState.SetOn(CastingNav, _macros.Backfire.Enabled || _macros.Shield.Enabled);
-        NavState.SetOn(MovementNav, running || run.ChargeSpam);
+        var casting = _macros.Backfire.Enabled || _macros.Shield.Enabled;
+        var helpers = _macros.Clicker.Enabled || menu || _macros.Bard.Enabled;
+        var bots = farm || quiz || _potionStop is not null;
+        NavState.SetOn(CombatNav, casting || running || run.ChargeSpam);
         NavState.SetOn(MacrosNav, _macros.Enabled);
-        NavState.SetOn(ClickerNav, _macros.Clicker.Enabled);
-        NavState.SetOn(MenuKeysNav, menu);
-        NavState.SetOn(BardNav, _macros.Bard.Enabled);
+        NavState.SetOn(HelpersNav, helpers);
+        NavState.SetOn(MacroGroupNav, _macros.Enabled || helpers);
         NavState.SetOn(FarmNav, farm);
+        NavState.SetOn(QuizNav, quiz);
         NavState.SetOn(PotionsNav, _crafting == Potions);
         NavState.SetOn(AnvilNav, _crafting == Anvil);
+        NavState.SetOn(BotsNav, bots);
         NavState.SetOn(SharingNav, _config.Share.Enabled);
+        NavState.SetOn(AppNav, _config.Share.Enabled);
     }
 }

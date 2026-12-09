@@ -4,9 +4,17 @@
     <!-- How the controls look in both themes. Colours come from Plain.xaml or Dark.xaml. -->
 
     <!-- text and cards -->
+    <!-- Single pages sit under a tab that already names them. -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="Visibility" Value="Collapsed"/>
         <Setter Property="FontSize" Value="20"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,12,0,8"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Heading" TargetType="TextBlock">
@@ -151,9 +159,9 @@
         <Setter Property="Background" Value="{DynamicResource Card}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="14,12"/>
-        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
     <Style TargetType="ToolTip">
@@ -451,10 +459,11 @@
     <!-- The page list down the left side. A dot marks a page with something switched on. -->
     <Style x:Key="NavItem" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="back" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="11,5,10,5">
+                    <Border x:Name="back" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="13,9,12,9">
                         <DockPanel>
                             <Ellipse x:Name="dot" DockPanel.Dock="Right" Width="7" Height="7" Visibility="Collapsed"
                                      Fill="{DynamicResource Accent}" VerticalAlignment="Center" ToolTip="Something here is on"/>
@@ -474,6 +483,46 @@
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="back" Property="Background" Value="{DynamicResource Hover}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- The row of tabs inside a group. -->
+    <Style x:Key="TabStrip" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="TabPill" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Dim}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="back" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="12,7,12,7" Margin="0,0,4,-1">
+                        <StackPanel Orientation="Horizontal">
+                            <ContentPresenter/>
+                            <Ellipse x:Name="dot" Width="6" Height="6" Margin="7,1,0,0" Visibility="Collapsed"
+                                     Fill="{DynamicResource Accent}" VerticalAlignment="Center" ToolTip="Something here is on"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="local:NavState.On" Value="True">
+                            <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="back" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

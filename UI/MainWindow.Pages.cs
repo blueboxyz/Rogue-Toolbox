@@ -13,7 +13,7 @@ public partial class MainWindow
         Timers.Setup(_config, ApplyTimerOptions, SaveConfig);
         AppSettings.Setup(_config, SaveConfig, RefreshSession, () => _input.ForgetChat());
         DarkBox.IsChecked = _config.DarkTheme;
-        Nav.SelectedItem = HotbarNav;
+        Nav.SelectedItem = OverlayNav;
     }
 
     // A small or scaled screen can be less than the window's usual size.
@@ -31,16 +31,25 @@ public partial class MainWindow
 
     private bool CapturingKey => KeyPages.Any(page => page.Capturing);
 
+    private ListBox[] TabStrips => [OverlayTabs, MacroTabs, BotTabs, AppTabs];
+
+    // A group in the list on the left shows its row of tabs (if it has one) and the view the tab names.
     private void PagePicked(object sender, SelectionChangedEventArgs e)
     {
-        if (Nav.SelectedItem is not ListBoxItem { Tag: string name } || FindName(name) is not FrameworkElement page) return;
-        foreach (UIElement view in Pages.Children) view.Visibility = view == page.Parent ? Visibility.Visible : Visibility.Collapsed;
+        e.Handled = true;
+        if (Nav.SelectedItem is not ListBoxItem { Tag: string group }) return;
+        var strip = TabStrips.FirstOrDefault(tabs => tabs.Name == group);
+        foreach (var tabs in TabStrips) tabs.Visibility = tabs == strip ? Visibility.Visible : Visibility.Collapsed;
+        if (strip is not null && strip.SelectedIndex < 0) { strip.SelectedIndex = 0; return; }   // selects again
+        var name = strip is null ? group : (strip.SelectedItem as ListBoxItem)?.Tag as string;
+        if (name is null || FindName(name) is not FrameworkElement view) return;
+        foreach (UIElement child in Pages.Children) child.Visibility = child == view ? Visibility.Visible : Visibility.Collapsed;
         if (_macros is null) return;   // still starting up
         Hotbar.CommitEdit();
         foreach (var keys in KeyPages) keys.Leave();
-        if (page == ClassRace) ClassRace.Opened();
-        if (page == Macros) Macros.Opened();
-        if (page == Sharing || page == Farm || page == Potions || page == Anvil) RefreshInstances();
+        if (name == "ViewTimers") ClassRace.Opened();
+        if (name == "ViewMacros") Macros.Opened();
+        if (name is "ViewSharing" or "ViewFarm" or "ViewQuiz" or "ViewPotions" or "ViewAnvil") RefreshInstances();
     }
 
     private void DarkChanged(object sender, RoutedEventArgs e)

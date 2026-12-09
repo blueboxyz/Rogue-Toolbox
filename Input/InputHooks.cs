@@ -8,8 +8,9 @@ namespace RogueToolbox;
 /// System-wide keyboard and mouse button hooks. They listen, and pass every event on unchanged, except a macro
 /// key that is to be kept from the game.
 /// The hooks run on a thread of their own, so a busy window never holds up the mouse or keyboard of the whole PC.
-/// The events and the questions below are still raised on the UI thread, in the order things happened; a
-/// question the UI thread is too busy to answer in time counts as "no".
+/// The events and most questions below are still raised on the UI thread, in the order things happened; a
+/// question the UI thread is too busy to answer in time counts as "no". Running keys are answered on the hook
+/// thread itself, so a busy window never makes them late.
 /// </summary>
 public sealed class InputHooks : IDisposable
 {
@@ -36,10 +37,26 @@ public sealed class InputHooks : IDisposable
     public Func<MacroKey, bool>? ShouldBlock;
 
     /// <summary>
+    /// Asked on the hook thread before <see cref="ShouldBlock"/>: false means no macro uses the key, so the
+    /// window isn't asked and the key never waits for it. Unset, the window is always asked.
+    /// </summary>
+    public Func<MacroKey, bool>? MayBlock;
+
+    /// <summary>
     /// Asked about each of your own key events, repeats included (scan code, extended, down): true keeps it from
     /// the game, because something else is sent in its place. Never asked about keys a program sent.
+    /// Called on the hook thread, like <see cref="KeepKey"/>: running keys must not wait for a busy window.
     /// </summary>
     public Func<int, bool, bool, bool>? Intercept;
+
+    /// <summary>
+    /// Each key going down (virtual key, scan code, extended), auto-repeat not included, as it happens: called on
+    /// the hook thread, before the key is asked about, so state the hook-thread questions read stays current.
+    /// </summary>
+    public Action<int, int, bool>? KeyDownNow;
+
+    /// <summary>A mouse button going down, on the hook thread, the same way.</summary>
+    public Action? ClickNow;
 
     /// <summary>The same for the left mouse button (down).</summary>
     public Func<bool, bool>? InterceptLeft;
@@ -108,7 +125,11 @@ public sealed class InputHooks : IDisposable
     }
 
     // Everything for the UI thread goes at the same priority as the questions, so it all stays in order.
-    private void Post(Action action) => _ui.BeginInvoke(DispatcherPriority.Send, action);
+    // Named, so the input delay log can tell when handling one of these is what keeps the window busy.
+    private void Post(string what, Action action) => _ui.BeginInvoke(DispatcherPriority.Send, () =>
+    {
+        using (InputDelayLog.Doing(what)) action();
+    });
 
     private bool Ask(Func<bool> question)
     {
@@ -124,8 +145,6 @@ public sealed class InputHooks : IDisposable
     }
 
     private const int SlowAnswerMs = 50;
-
-    private enum Verdict { Pass, Block, Intercept }
 
     private IntPtr OnKeyboard(int code, IntPtr wParam, IntPtr lParam)
     {
@@ -156,47 +175,29 @@ public sealed class InputHooks : IDisposable
             if (up && _blocked.Remove(macroKey)) return true;
             if (down && _blocked.Contains(macroKey)) return true;   // held down and repeating
             var ownPress = (data.Flags & Injected) == 0 && (down || up);
-            // One trip to the UI thread for both questions: the second is only asked when the first says no.
-            var verdict = (down && ShouldBlock is not null) || (ownPress && Intercept is not null)
-                ? Ask(() => Decide(macroKey, down, ownPress), out var answer) ? answer : Verdict.Pass
-                : Verdict.Pass;
-            if (verdict == Verdict.Block)
+            // Only a key a macro uses is worth asking the window about: it may be busy.
+            if (down && ShouldBlock is { } shouldBlock && MayBlock?.Invoke(macroKey) != false
+                && Ask(() => shouldBlock(macroKey)))
             {
                 _blocked.Add(macroKey);
-                Post(() => OwnKeyPressed?.Invoke(macroKey));
+                Post("handling a macro key", () => OwnKeyPressed?.Invoke(macroKey));
                 return true;
             }
-            if (verdict == Verdict.Intercept) return true;
+            if (ownPress && Intercept?.Invoke(macroKey.ScanCode, extended, down) == true) return true;
         }
+        // The same keys the window hears about below, but now.
+        if (down && !_held.Contains(key)) KeyDownNow?.Invoke((int)data.VirtualKey, (int)data.ScanCode, extended);
         if (up)
         {
-            if (_held.Remove(key) && !extended) Post(() => KeyReleased?.Invoke((int)data.ScanCode));
+            if (_held.Remove(key) && !extended) Post("handling a key release", () => KeyReleased?.Invoke((int)data.ScanCode));
         }
         else if (down && _held.Add(key))   // ignore auto-repeat
-            Post(() =>
+            Post("handling a key press", () =>
             {
                 KeyPressed?.Invoke((int)data.VirtualKey, (int)data.ScanCode, extended);
                 if (data.Extra != InputSender.Mark) OwnKeyPressed?.Invoke(macroKey);
             });
         return false;
-    }
-
-    private Verdict Decide(MacroKey key, bool down, bool ownPress)
-    {
-        if (down && ShouldBlock?.Invoke(key) == true) return Verdict.Block;
-        return ownPress && Intercept?.Invoke(key.ScanCode, key.Extended, down) == true ? Verdict.Intercept : Verdict.Pass;
-    }
-
-    private bool Ask<T>(Func<T> question, out T answer)
-    {
-        var result = default(T)!;
-        var asked = Ask(() =>
-        {
-            result = question();
-            return true;
-        });
-        answer = result;
-        return asked;
     }
 
     private IntPtr OnMouse(int code, IntPtr wParam, IntPtr lParam)
@@ -233,7 +234,7 @@ public sealed class InputHooks : IDisposable
         if (ownClick && !right && InterceptLeft is { } interceptLeft && Ask(() => interceptLeft(message == LeftDown)))
         {
             // Kept from the game, but your finger still did it: the auto clicker and G tapping go by that.
-            Post(() => OwnLeftButton?.Invoke(message == LeftDown));
+            Post("handling a click", () => OwnLeftButton?.Invoke(message == LeftDown));
             return true;
         }
         if (message is MiddleDown or MiddleUp or SideDown or SideUp && own)
@@ -246,19 +247,20 @@ public sealed class InputHooks : IDisposable
             if (down && ShouldBlock is { } shouldBlock && Ask(() => shouldBlock(button)))
             {
                 _blocked.Add(button);
-                Post(() => OwnKeyPressed?.Invoke(button));
+                Post("handling a macro key", () => OwnKeyPressed?.Invoke(button));
                 return true;
             }
-            if (down) Post(() => OwnKeyPressed?.Invoke(button));
+            if (down) Post("handling a mouse button", () => OwnKeyPressed?.Invoke(button));
         }
-        if (message == RightUp) Post(() => RightReleased?.Invoke());
+        if (message == RightUp) Post("handling a click", () => RightReleased?.Invoke());
         if (message is LeftDown or RightDown)
         {
             var point = data.At;
-            Post(() => Clicked?.Invoke(point.X, point.Y, message == RightDown));
+            ClickNow?.Invoke();
+            Post("handling a click", () => Clicked?.Invoke(point.X, point.Y, message == RightDown));
         }
         // After the click above, so that it has been dealt with first.
-        if (message is LeftDown or LeftUp && own) Post(() => OwnLeftButton?.Invoke(message == LeftDown));
+        if (message is LeftDown or LeftUp && own) Post("handling a click", () => OwnLeftButton?.Invoke(message == LeftDown));
         return false;
     }
 

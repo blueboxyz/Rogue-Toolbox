@@ -10,7 +10,7 @@
             <TextBlock Text="Day farm" Style="{DynamicResource PageTitle}"/>
             <local:InfoIcon Text="Joins, waits 1:30 of the 1:50 forcefield, goes to the menu and joins again, until you stop it."/>
         </StackPanel>
-        <TextBlock Text="Presses keys and brings Roblox forward by itself. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
+        <TextBlock Text="Presses keys and brings Roblox forward by itself. Experimental: never trust it, or anything automated, 100%. Check on it. Games can forbid this and ban for it." Style="{DynamicResource Warn}"/>
         <Border Style="{DynamicResource CardBox}">
             <StackPanel>
                 <local:ClientPicker x:Name="ClientBox" Margin="0,0,0,8"/>

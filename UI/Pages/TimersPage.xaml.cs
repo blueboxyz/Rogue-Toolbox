@@ -26,8 +26,25 @@ public partial class TimersPage : UserControl
         OneSnapBox.IsChecked = config.OneSnapTimer;
         AssumeSnapBox.IsChecked = config.AssumeSnapCooldown;
         AssumedSnapSecondsBox.Text = config.AssumedSnapSeconds.ToString(CultureInfo.InvariantCulture);
+        RowXSlider.Value = config.TagRowX;
+        RowYSlider.Value = config.TagRowY;
         _config = config;
         _apply();
+    }
+
+    // Takes effect at once: the overlay reads it every frame.
+    private void RowMoved(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_config is null) return;   // while being filled in
+        _config.TagRowX = Math.Round(RowXSlider.Value, 1);
+        _config.TagRowY = Math.Round(RowYSlider.Value, 1);
+        _save();
+    }
+
+    private void ResetRow(object sender, RoutedEventArgs e)
+    {
+        RowXSlider.Value = OverlayBoxes.UsualRowX;
+        RowYSlider.Value = OverlayBoxes.UsualRowY;
     }
 
     private Config? _worth;   // null while it is being filled in

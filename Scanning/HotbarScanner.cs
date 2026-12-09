@@ -30,10 +30,14 @@ public static class HotbarScanner
     /// </summary>
     public static async Task<string[]> ReadAsync(BitmapSource image, Int32Rect[] slots, Func<string, bool> recognised)
     {
-        var english = new Language("en-US");
-        var engine = (OcrEngine.IsLanguageSupported(english) ? OcrEngine.TryCreateFromLanguage(english) : null)
+        OcrEngine engine;
+        using (InputDelayLog.Doing("getting text reading ready"))
+        {
+            var english = new Language("en-US");
+            engine = (OcrEngine.IsLanguageSupported(english) ? OcrEngine.TryCreateFromLanguage(english) : null)
                      ?? OcrEngine.TryCreateFromUserProfileLanguages()
                      ?? throw new InvalidOperationException("Windows has no OCR language installed.");
+        }
 
         var texts = new string[slots.Length];
         for (var i = 0; i < slots.Length; i++)
@@ -48,7 +52,10 @@ public static class HotbarScanner
             foreach (var scale in Scales)
             {
                 // Enlarge to the same final size whatever size the game draws its slots.
-                using var bitmap = Enlarge(slot, scale * (double)SlotLocator.UsualWidth / slot.PixelWidth);
+                SoftwareBitmap enlarged;
+                using (InputDelayLog.Doing("enlarging text to read"))
+                    enlarged = Enlarge(slot, scale * (double)SlotLocator.UsualWidth / slot.PixelWidth);
+                using var bitmap = enlarged;
                 var result = await engine.RecognizeAsync(bitmap);
                 var text = string.Join(" ", result.Lines.Select(l => l.Text));
                 var accepted = recognised(text);

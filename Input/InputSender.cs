@@ -19,7 +19,7 @@ internal sealed class InputSender : IMacroInput, IClickInput
 
     private const uint Mouse = 0, Keyboard = 1;
     private const uint Extended = 0x1, KeyUp = 0x2, ScanCode = 0x8;
-    private const uint Move = 0x1, MouseLeftDown = 0x2, MouseLeftUp = 0x4, RightDown = 0x8, RightUp = 0x10;
+    private const uint Move = 0x1, MouseLeftDown = 0x2, MouseLeftUp = 0x4, RightDown = 0x8, RightUp = 0x10, WheelFlag = 0x800;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MouseInput { public int X, Y; public uint Data, Flags, Time; public IntPtr Extra; }
@@ -103,6 +103,18 @@ internal sealed class InputSender : IMacroInput, IClickInput
     }
 
     public void LeftDown() => Send(MouseEvent(MouseLeftDown));
+
+    /// <summary>The right button held down and let go again, for turning a game's camera by dragging.</summary>
+    public void RightButtonDown() => Send(MouseEvent(RightDown));
+
+    public void RightButtonUp() => Send(MouseEvent(RightUp));
+
+    /// <summary>Turns the mouse wheel: negative notches are towards you, which zooms a game camera out.</summary>
+    public Task Wheel(int notches) => Send(new Input
+    {
+        Type = Mouse,
+        Data = new Payload { Mouse = new MouseInput { Flags = WheelFlag, Data = unchecked((uint)(120 * notches)), Extra = Mark } },
+    });
 
     public void LeftUp() => Send(MouseEvent(MouseLeftUp));
 
